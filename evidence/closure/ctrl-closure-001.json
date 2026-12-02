@@ -1,0 +1,593 @@
+{
+  "schema": "planeon.ctrl-closure-declaration/v1",
+  "packet": {
+    "id": "CTRL-CLOSURE-001",
+    "sha256": "af5e87199e964d6063bec1dc97c121fb5b6fc32249debc3e2fd08b21981e2776",
+    "publishedIn": "harness-onion task-packets/CTRL-CLOSURE-001.yaml at 85d0fe49275c5ac3f623a7551d5c87bf21ea5fbe (slot 300, MET-018)"
+  },
+  "base": "0a48e88000b3866c940b59731d0d96fdd634f136",
+  "holds": "expectations, never results; committed before the verify; the results are the verify check run and the merge record",
+  "artifacts": [
+    {
+      "artifact": "control-web",
+      "row": "control-plane.control-web",
+      "registryRow": "control-plane",
+      "path": "."
+    },
+    {
+      "artifact": "profile-compiler-worker",
+      "row": "control-plane.profile-compiler-worker",
+      "registryRow": "control-plane",
+      "path": "."
+    }
+  ],
+  "rowsNote": "both rows share registryRow control-plane and path \".\"; every target lists both, informational only; the verified merge can move only source.mainPin of the two rows, mapped by R00",
+  "targets": [
+    {
+      "target": "transport-bootstrap",
+      "command": [
+        "make",
+        "transport-bootstrap"
+      ],
+      "packets": [],
+      "role": "install path, from CTRL-TRANSPORT-002A",
+      "steps": {
+        "descriptor": "ci/targets/ctrl-transport-001.json",
+        "descriptorBlob": "8b9a1939d1a4622e97547ef27d3b459d3349b140",
+        "stepCount": 3,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "zero-bill",
+      "command": [
+        "make",
+        "zero-bill"
+      ],
+      "packets": [
+        "CTRL-003",
+        "CTRL-004",
+        "CTRL-005",
+        "CTRL-006",
+        "CTRL-007",
+        "CTRL-FIX-002",
+        "CTRL-FIX-003"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-001.json",
+        "descriptorBlob": "cc0a85d258fca3dfd5b9ee65b48134b2f335c4ab",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "prefetch-lineage-regression",
+      "command": [
+        "make",
+        "prefetch-lineage-regression"
+      ],
+      "packets": [],
+      "role": "inherited from CTRL-TRANSPORT-002A",
+      "steps": {
+        "descriptor": "ci/targets/ctrl-fix-001.json",
+        "descriptorBlob": "c36f17b3bfd20b7c36b27ea52af41275ae607079",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "bootstrap-e2e",
+      "command": [
+        "make",
+        "bootstrap-e2e"
+      ],
+      "packets": [
+        "CTRL-003",
+        "CTRL-004",
+        "CTRL-005",
+        "CTRL-006",
+        "CTRL-007"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-001.json",
+        "descriptorBlob": "cc0a85d258fca3dfd5b9ee65b48134b2f335c4ab",
+        "stepCount": 1,
+        "handlers": [
+          "ci/handlers/bootstrap_e2e.py"
+        ],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "demand-contract",
+      "command": [
+        "make",
+        "demand-contract"
+      ],
+      "packets": [
+        "CTRL-003"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-003.json",
+        "descriptorBlob": "cbe8d0848489f2586fa7572392ecc8905889598f",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "demand-approval-e2e",
+      "command": [
+        "make",
+        "demand-approval-e2e"
+      ],
+      "packets": [
+        "CTRL-003"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-003.json",
+        "descriptorBlob": "cbe8d0848489f2586fa7572392ecc8905889598f",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "compiler-worker-contract",
+      "command": [
+        "make",
+        "compiler-worker-contract"
+      ],
+      "packets": [
+        "CTRL-004"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-004.json",
+        "descriptorBlob": "13931d6117f902a3843c3bd0813457a36b13ebd3",
+        "stepCount": 3,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "compiler-crash-matrix",
+      "command": [
+        "make",
+        "compiler-crash-matrix"
+      ],
+      "packets": [
+        "CTRL-004"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-004.json",
+        "descriptorBlob": "13931d6117f902a3843c3bd0813457a36b13ebd3",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "profile-contract",
+      "command": [
+        "make",
+        "profile-contract"
+      ],
+      "packets": [
+        "CTRL-005"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-005.json",
+        "descriptorBlob": "3edb37e788eb7d947714e24b1b1dddfb9d1c3903",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "profile-lock-e2e",
+      "command": [
+        "make",
+        "profile-lock-e2e"
+      ],
+      "packets": [
+        "CTRL-005"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-005.json",
+        "descriptorBlob": "3edb37e788eb7d947714e24b1b1dddfb9d1c3903",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "accessibility",
+      "command": [
+        "make",
+        "accessibility"
+      ],
+      "packets": [
+        "CTRL-006"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-006.json",
+        "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "e2e-white-goods",
+      "command": [
+        "make",
+        "e2e-white-goods"
+      ],
+      "packets": [
+        "CTRL-006"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-006.json",
+        "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "status-contract",
+      "command": [
+        "make",
+        "status-contract"
+      ],
+      "packets": [
+        "CTRL-007"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-007.json",
+        "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "overview-e2e",
+      "command": [
+        "make",
+        "overview-e2e"
+      ],
+      "packets": [
+        "CTRL-007",
+        "CTRL-FIX-003"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-007.json",
+        "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "overview-accessibility",
+      "command": [
+        "make",
+        "overview-accessibility"
+      ],
+      "packets": [
+        "CTRL-007"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-007.json",
+        "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "zero-public-browser-requests",
+      "command": [
+        "make",
+        "zero-public-browser-requests"
+      ],
+      "packets": [
+        "CTRL-007"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-007.json",
+        "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-002-regression",
+      "command": [
+        "make",
+        "ctrl-fix-002-regression"
+      ],
+      "packets": [
+        "CTRL-FIX-002"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-fix-002.json",
+        "descriptorBlob": "90bec763801dd63fa8075746704aed4fb70d3012",
+        "stepCount": 4,
+        "handlers": [],
+        "playwrightSteps": 1
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-003-regression",
+      "command": [
+        "make",
+        "ctrl-fix-003-regression"
+      ],
+      "packets": [
+        "CTRL-FIX-003"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-fix-003.json",
+        "descriptorBlob": "57e8e6cd3be00c0ac829ae349cd05bf85587dd50",
+        "stepCount": 3,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-004-page-status",
+      "command": [
+        "make",
+        "ctrl-fix-004-page-status"
+      ],
+      "packets": [],
+      "role": "inherited from CTRL-TRANSPORT-002A",
+      "steps": {
+        "descriptor": "ci/targets/ctrl-fix-004.json",
+        "descriptorBlob": "2cf6d7040c0bac4c818f742a261bbea50a88afc0",
+        "stepCount": 2,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-004-page-resolver",
+      "command": [
+        "make",
+        "ctrl-fix-004-page-resolver"
+      ],
+      "packets": [],
+      "role": "inherited from CTRL-TRANSPORT-002A",
+      "steps": {
+        "descriptor": "ci/targets/ctrl-fix-004.json",
+        "descriptorBlob": "2cf6d7040c0bac4c818f742a261bbea50a88afc0",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "transport-raw-digest",
+      "command": [
+        "make",
+        "transport-raw-digest"
+      ],
+      "packets": [],
+      "role": "inherited from CTRL-TRANSPORT-002A",
+      "steps": {
+        "descriptor": "ci/targets/ctrl-transport-002.json",
+        "descriptorBlob": "fa63914b6b857ef99db201c73cb43a502557593c",
+        "stepCount": 1,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "security",
+      "command": [
+        "make",
+        "security"
+      ],
+      "packets": [
+        "CTRL-006",
+        "CTRL-FIX-002"
+      ],
+      "steps": {
+        "descriptor": "ci/targets/ctrl-006.json",
+        "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+        "stepCount": 3,
+        "handlers": [],
+        "playwrightSteps": 0
+      },
+      "rows": [
+        "control-plane.control-web",
+        "control-plane.profile-compiler-worker"
+      ],
+      "expectedStatus": "PASS"
+    }
+  ],
+  "claims": [
+    {
+      "packet": "CTRL-003",
+      "targets": [
+        "bootstrap-e2e",
+        "demand-contract",
+        "demand-approval-e2e",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-004",
+      "targets": [
+        "bootstrap-e2e",
+        "compiler-worker-contract",
+        "compiler-crash-matrix",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-005",
+      "targets": [
+        "bootstrap-e2e",
+        "profile-contract",
+        "profile-lock-e2e",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-006",
+      "targets": [
+        "bootstrap-e2e",
+        "security",
+        "accessibility",
+        "e2e-white-goods",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-007",
+      "targets": [
+        "bootstrap-e2e",
+        "status-contract",
+        "overview-e2e",
+        "overview-accessibility",
+        "zero-public-browser-requests",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-FIX-002",
+      "targets": [
+        "ctrl-fix-002-regression",
+        "security",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    },
+    {
+      "packet": "CTRL-FIX-003",
+      "targets": [
+        "ctrl-fix-003-regression",
+        "overview-e2e",
+        "zero-bill"
+      ],
+      "expectedClaim": "FULL_RERUN"
+    }
+  ]
+}
