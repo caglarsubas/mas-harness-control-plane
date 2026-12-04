@@ -27,7 +27,7 @@ describe("CTRL-005 profile approval and lock lifecycle", () => {
     const body = { decision: "APPROVE" as const, reasonCode: "REVIEW_COMPLETE" };
     expect(() => store.decide(context(REQUESTER), PROFILE_ID, body, approval.etag, "requester-review-001", profileMutationFingerprint("POST", path, body), NOW + 1)).toThrowError("PROFILE_REVIEWER_REFUSED");
     approval = store.decide(context(REVIEWER_ONE), PROFILE_ID, body, approval.etag, "distinct-review-one-001", profileMutationFingerprint("POST", path, body), NOW + 2);
-    expect(approval.body.state).toBe("PENDING");
+    expect(approval.body.state).toBe("REQUESTED");
     expect(() => store.decide(context(REVIEWER_ONE), PROFILE_ID, body, approval.etag, "repeat-reviewer-one-001", profileMutationFingerprint("POST", path, body), NOW + 3)).toThrowError("PROFILE_REVIEWER_REFUSED");
     approval = store.decide(context(REVIEWER_TWO), PROFILE_ID, body, approval.etag, "distinct-review-two-001", profileMutationFingerprint("POST", path, body), NOW + 4);
     expect(approval.body.state).toBe("APPROVED");

@@ -30,7 +30,7 @@ describe("local demand-to-approval journey", () => {
       context(REVIEWER_ONE_DIGEST), requested.body.id, decision, requested.etag,
       "e2e-reviewer-one-001", mutationFingerprint("POST", decisionPath, decision), NOW + 3,
     );
-    expect(first.body.state).toBe("PENDING");
+    expect(first.body.state).toBe("REQUESTED");
     const second = store.decide(
       context(REVIEWER_TWO_DIGEST), requested.body.id, decision, first.etag,
       "e2e-reviewer-two-001", mutationFingerprint("POST", decisionPath, decision), NOW + 4,

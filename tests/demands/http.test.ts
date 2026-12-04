@@ -84,7 +84,7 @@ describe("demand and approval HTTP adapters", () => {
     }), app, created.body.id);
     const approval = await requested.clone().json() as { id: string; state: string; approvedDecisionCount: number };
     expect(requested.status).toBe(201);
-    expect(approval.state).toBe("PENDING");
+    expect(approval.state).toBe("REQUESTED");
 
     const read = await getApproval(request(`/api/v1alpha1/approvals/${approval.id}`), app, approval.id);
     expect(read.status).toBe(200);
@@ -93,7 +93,7 @@ describe("demand and approval HTTP adapters", () => {
       headers: mutationHeaders("http-review-one-001", read.headers.get("etag")!),
       body: JSON.stringify({ decision: "APPROVE", reasonCode: "REVIEW_COMPLETE" }),
     }, "fixture=reviewer-one"), app, approval.id);
-    expect((await first.clone().json() as { state: string }).state).toBe("PENDING");
+    expect((await first.clone().json() as { state: string }).state).toBe("REQUESTED");
     const second = await recordApprovalDecision(request(`/api/v1alpha1/approvals/${approval.id}/decision`, {
       method: "POST",
       headers: mutationHeaders("http-review-two-001", first.headers.get("etag")!),

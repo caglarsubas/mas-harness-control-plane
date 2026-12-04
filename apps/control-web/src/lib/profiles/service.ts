@@ -464,7 +464,7 @@ export class ProfileLifecycleStore {
       requesterDigest: context.subjectDigest,
       policy: admitted,
       policyDigest: policyDigest(admitted),
-      state: "PENDING",
+      state: "REQUESTED",
       revision: 1,
       decisions: Object.freeze([]),
       reasonCode: null,
@@ -512,7 +512,7 @@ export class ProfileLifecycleStore {
     const approval = this.approval(context.organizationId, profile.approvalId);
     const current = approvalResponse(approval, 200);
     if (current.etag !== ifMatch) throw new ControlError("PRECONDITION_FAILED", 412);
-    if (approval.state !== "PENDING" || profile.state !== "APPROVAL_PENDING") throw new ControlError("PROFILE_APPROVAL_STATE_REFUSED", 409);
+    if (approval.state !== "REQUESTED" || profile.state !== "APPROVAL_PENDING") throw new ControlError("PROFILE_APPROVAL_STATE_REFUSED", 409);
     if (approval.reviewDigest !== verified.reviewDigest || approval.resultKey !== profile.resultKey || approval.profileRevision !== profile.profileRevision) {
       throw new ControlError("PROFILE_APPROVAL_BINDING_REFUSED", 409);
     }
@@ -542,13 +542,13 @@ export class ProfileLifecycleStore {
       reasonCode: decision.reasonCode,
     })]);
     const approvedCount = decisions.filter((item) => item.decision === "APPROVE").length;
-    const nextState: ApprovalState = decision.decision === "REJECT" ? "REJECTED" : approvedCount >= approval.policy.requiredDecisions ? "APPROVED" : "PENDING";
+    const nextState: ApprovalState = decision.decision === "REJECT" ? "REJECTED" : approvedCount >= approval.policy.requiredDecisions ? "APPROVED" : "REQUESTED";
     const changedApproval: ApprovalRow = Object.freeze({
       ...approval,
       state: nextState,
       revision: approval.revision + 1,
       decisions,
-      reasonCode: nextState === "PENDING" ? null : decision.reasonCode,
+      reasonCode: nextState === "REQUESTED" ? null : decision.reasonCode,
       updatedAt: now,
     });
     const changedProfile: ProfileRow = nextState === "REJECTED"

@@ -29,7 +29,7 @@ describe("policy-admitted N-of-M demand approval", () => {
   it("records distinct approvals and completes the exact quorum", () => {
     const { store } = system();
     const { validated, approval } = approvalRequest(store);
-    expect(approval.body.state).toBe("PENDING");
+    expect(approval.body.state).toBe("REQUESTED");
     expect(approval.body.resource.spec.approvalType).toBe("DEMAND");
     expect(approval.body.resource.spec.requiredDecisions).toBe(2);
     expect(store.readDemand(context(), validated.body.id).body.state).toBe("APPROVAL_PENDING");
@@ -40,7 +40,7 @@ describe("policy-admitted N-of-M demand approval", () => {
       context(REVIEWER_ONE_DIGEST), approval.body.id, firstInput, approval.etag,
       "approval-decision-one-001", mutationFingerprint("POST", path, firstInput), NOW + 3,
     );
-    expect(first.body.state).toBe("PENDING");
+    expect(first.body.state).toBe("REQUESTED");
     expect(first.body.approvedDecisionCount).toBe(1);
 
     const secondInput = { decision: "APPROVE" as const, reasonCode: "REVIEW_COMPLETE" };

@@ -8,6 +8,12 @@ const sameOriginRequest = globalThis.fetch.bind(globalThis);
 
 type ViewState = "idle" | "loading" | "submitting" | "ready" | "error";
 
+const READ_ONLY_REASON = "Unavailable in this release: a signed-in console session is required.";
+const DEPENDENCY_SERVICES: Readonly<Record<string, string>> = {
+  PROFILE_APPROVAL_POLICY_UNAVAILABLE: "the profile approval policy service",
+  COMPILE_INPUT_UNAVAILABLE: "the compile input service",
+};
+
 interface ProfileView {
   readonly id: string;
   readonly state: "PROPOSED" | "APPROVAL_PENDING" | "LOCKED" | "REJECTED" | "SUPERSEDED";
@@ -52,6 +58,7 @@ function csrfToken(): string {
 
 function errorMessage(payload: unknown, fallback: string): string {
   if (payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string") {
+    if (payload.code in DEPENDENCY_SERVICES) return `${fallback} Unavailable in this release: waiting for ${DEPENDENCY_SERVICES[payload.code]}.`;
     return `${fallback} (${payload.code.replaceAll("_", " ").toLowerCase()})`;
   }
   return fallback;
@@ -62,7 +69,7 @@ function namedList(items: readonly string[], empty: string) {
   return <ul className={styles.namedList}>{items.map((item) => <li key={item}>{item}</li>)}</ul>;
 }
 
-export function ProfileWorkbench() {
+export function ProfileWorkbench({ writable }: { readonly writable: boolean }) {
   const [profileId, setProfileId] = useState("");
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [profileEtag, setProfileEtag] = useState("");
@@ -207,6 +214,8 @@ export function ProfileWorkbench() {
           <button type="button" onClick={() => void load()} disabled={viewState === "loading" || viewState === "submitting"}>Verify & open</button>
         </section>
 
+        {!writable && <p className={styles.empty} role="note">{READ_ONLY_REASON}</p>}
+
         <div className={styles.status} data-state={viewState} aria-live="polite" aria-busy={viewState === "loading" || viewState === "submitting"}>{message}</div>
 
         {profile && spec && (
@@ -216,9 +225,9 @@ export function ProfileWorkbench() {
               <div><span>Compiler state</span><strong>{spec.state}</strong></div>
               <div><span>Revision</span><strong>{profile.revision}</strong></div>
               <div className={styles.actions}>
-                {profile.state === "PROPOSED" && <button type="button" onClick={() => void requestApproval()} disabled={spec.proposedSelectors.length > 0}>Request approval</button>}
-                {profile.state === "APPROVAL_PENDING" && approval?.state === "APPROVED" && <button type="button" onClick={() => void lock()}>Lock profile</button>}
-                {profile.state === "LOCKED" && !profile.bundle && <button type="button" onClick={() => void requestBundle()}>Request bundle build</button>}
+                {profile.state === "PROPOSED" && <button type="button" onClick={() => void requestApproval()} disabled={!writable || spec.proposedSelectors.length > 0}>Request approval</button>}
+                {profile.state === "APPROVAL_PENDING" && approval?.state === "APPROVED" && <button type="button" disabled={!writable} onClick={() => void lock()}>Lock profile</button>}
+                {profile.state === "LOCKED" && !profile.bundle && <button type="button" disabled={!writable} onClick={() => void requestBundle()}>Request bundle build</button>}
               </div>
             </section>
 
@@ -245,7 +254,7 @@ export function ProfileWorkbench() {
                 <p className={styles.step}>04 · Governance</p>
                 <h2 id="governance-title">Approval & handoff</h2>
                 {!approval && <p>No profile approval exists.</p>}
-                {approval && <div className={styles.approval}><strong>{approval.state}</strong><span>{approval.approvedDecisionCount} / {approval.resource.spec.requiredDecisions} distinct approvals</span><span>Expires {approval.resource.spec.expiresAt}</span>{approval.state === "PENDING" && <div className={styles.actions}><button className={styles.secondary} type="button" onClick={() => void decide("REJECT")}>Reject</button><button type="button" onClick={() => void decide("APPROVE")}>Approve</button></div>}</div>}
+                {approval && <div className={styles.approval}><strong>{approval.state}</strong><span>{approval.approvedDecisionCount} / {approval.resource.spec.requiredDecisions} distinct approvals</span><span>Expires {approval.resource.spec.expiresAt}</span>{approval.state === "REQUESTED" && <div className={styles.actions}><button className={styles.secondary} type="button" disabled={!writable} onClick={() => void decide("REJECT")}>Reject</button><button type="button" disabled={!writable} onClick={() => void decide("APPROVE")}>Approve</button></div>}</div>}
                 {profile.lock && <dl className={styles.bindings}><div><dt>Lock</dt><dd>{profile.lock.digest}</dd></div><div><dt>Locked at</dt><dd>{profile.lock.lockedAt}</dd></div></dl>}
                 {bundle && <div className={styles.bundle}><strong>{bundle.state.replaceAll("_", " ")}</strong><span>{bundle.operation.spec.operationType} · {bundle.operation.spec.state}</span><span>Source freshness: {bundle.sourceFreshness}</span><small>{bundle.evidenceBoundary.replaceAll("_", " ")}</small></div>}
               </aside>

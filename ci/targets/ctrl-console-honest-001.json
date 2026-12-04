@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "CTRL-CONSOLE-HONEST-001",
+  "targets": [
+    {
+      "name": "ctrl-console-honest-001-console",
+      "acceptedVariables": {},
+      "argvTemplate": [
+        ["node_modules/.bin/vitest", "run", "tests/console/release-unavailable.test.ts", "--pool=forks", "--sequence.concurrent=false"]
+      ]
+    },
+    {
+      "name": "ctrl-console-honest-001-refusal-pins",
+      "acceptedVariables": {},
+      "argvTemplate": [
+        ["python3", "-B", "-m", "unittest", "tests/bootstrap/test_packet_raw_digest_mutant.py"]
+      ]
+    }
+  ]
+}

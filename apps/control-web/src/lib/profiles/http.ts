@@ -81,9 +81,10 @@ export async function getProfileExplanation(request: Request, runtime: ProfileRu
 export async function requestProfileApproval(request: Request, runtime: ProfileRuntime, profileId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request, []);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/profiles/${profileId}/approve`;
     const result = runtime.store.requestApproval(
       context, profileId, request.headers.get("if-match"), idempotency(request),
@@ -109,12 +110,13 @@ export async function getProfileApproval(request: Request, runtime: ProfileRunti
 export async function recordProfileApprovalDecision(request: Request, runtime: ProfileRuntime, profileId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request, ["decision", "reasonCode"]);
     identityCheck(request, input);
     if ((input.decision !== "APPROVE" && input.decision !== "REJECT") || typeof input.reasonCode !== "string") {
       throw new ControlError("REQUEST_BODY_REFUSED", 400);
     }
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/profiles/${profileId}/approval/decision`;
     const result = runtime.store.decide(
       context, profileId, { decision: input.decision, reasonCode: input.reasonCode },
@@ -129,9 +131,10 @@ export async function recordProfileApprovalDecision(request: Request, runtime: P
 export async function lockProfile(request: Request, runtime: ProfileRuntime, profileId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request, []);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/profiles/${profileId}/lock`;
     const result = runtime.store.lock(
       context, profileId, request.headers.get("if-match"), idempotency(request),
@@ -146,10 +149,11 @@ export async function lockProfile(request: Request, runtime: ProfileRuntime, pro
 export async function requestBundle(request: Request, runtime: ProfileRuntime): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request, ["profileId"]);
     identityCheck(request, input);
     if (typeof input.profileId !== "string") throw new ControlError("REQUEST_BODY_REFUSED", 400);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = "/api/v1alpha1/bundles";
     const result = runtime.store.requestBundle(
       context, input.profileId, request.headers.get("if-match"), idempotency(request),

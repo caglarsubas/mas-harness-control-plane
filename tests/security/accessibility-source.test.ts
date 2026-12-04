@@ -12,7 +12,7 @@ describe("CTRL-001 through CTRL-005 page accessibility closure", () => {
     for (const path of [
       "apps/control-web/src/app/questionnaires/QuestionnaireCatalogue.tsx",
       "apps/control-web/src/app/questionnaires/[sessionId]/[stageId]/QuestionnaireJourney.tsx",
-      "apps/control-web/src/app/questionnaires/loading.tsx",
+      "apps/control-web/src/app/questionnaires/(catalogue)/loading.tsx",
       "apps/control-web/src/app/questionnaires/error.tsx",
       "apps/control-web/src/app/demands/DemandWorkbench.tsx",
       "apps/control-web/src/app/demands/loading.tsx",
