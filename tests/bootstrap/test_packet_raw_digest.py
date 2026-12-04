@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parents[2]
 PATH = ROOT / "ci/run_packet_argv.py"
@@ -21,6 +22,38 @@ LF_BYTES = LF_TEXT.encode("utf-8")
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def check_refusals(module: ModuleType) -> None:
+    """Pin every packet refusal to the given runner's own message and exception class."""
+
+    case = unittest.TestCase()
+    refused = module.PacketTransportError
+    first = LF_BYTES.index(b"\n")
+    reads = (
+        ("crlf.yaml", LF_BYTES.replace(b"\n", b"\r\n"), "packet has CRLF line endings"),
+        ("bare-cr.yaml", LF_BYTES[:first] + b"\r" + LF_BYTES[first + 1 :], "packet has a bare carriage return"),
+        ("bom.yaml", b"\xef\xbb\xbf" + LF_BYTES, "packet starts with a UTF-8 byte order mark"),
+        ("invalid.yaml", LF_BYTES[:4] + b"\xff" + LF_BYTES[4:], "packet is not strict UTF-8"),
+    )
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        for name, data, message in reads:
+            case.assertNotEqual(sha256(data), sha256(LF_BYTES), name)
+            path = root / name
+            path.write_bytes(data)
+            with case.assertRaisesRegex(refused, message):
+                module.read_packet_text(path)
+        path = root / "packet.yaml"
+        path.write_bytes(LF_BYTES)
+        digest = sha256(LF_BYTES)
+        module.verify_packet_digest(path, digest)
+        path.write_bytes(LF_BYTES.replace(b"\n", b"\r\n"))
+        with case.assertRaisesRegex(refused, "packet has CRLF line endings"):
+            module.verify_packet_digest(path, digest)
+        path.write_bytes(LF_BYTES + b"\n")
+        with case.assertRaisesRegex(refused, "packet authority changed during execution"):
+            module.verify_packet_digest(path, digest)
 
 
 class PacketRawDigestTests(unittest.TestCase):
@@ -42,37 +75,13 @@ class PacketRawDigestTests(unittest.TestCase):
         self.assertEqual(text, LF_TEXT)
         self.assertEqual(digest, sha256(path.read_bytes()))
 
-    def test_crlf_and_bare_cr_packets_are_refused(self) -> None:
-        crlf = LF_BYTES.replace(b"\n", b"\r\n")
+    def test_bare_cr_fixture_keeps_the_lf_length(self) -> None:
         first = LF_BYTES.index(b"\n")
         bare_cr = LF_BYTES[:first] + b"\r" + LF_BYTES[first + 1 :]
         self.assertEqual(len(bare_cr), len(LF_BYTES))
-        for name, data in (("crlf.yaml", crlf), ("bare-cr.yaml", bare_cr)):
-            with self.subTest(name=name):
-                self.assertNotEqual(sha256(data), sha256(LF_BYTES))
-                path = self.write(name, data)
-                with self.assertRaises(runner.PacketTransportError):
-                    runner.read_packet_text(path)
 
-    def test_byte_order_mark_and_invalid_utf8_are_refused(self) -> None:
-        bom = b"\xef\xbb\xbf" + LF_BYTES
-        invalid = LF_BYTES[:4] + b"\xff" + LF_BYTES[4:]
-        for name, data in (("bom.yaml", bom), ("invalid.yaml", invalid)):
-            with self.subTest(name=name):
-                path = self.write(name, data)
-                with self.assertRaises(runner.PacketTransportError):
-                    runner.read_packet_text(path)
-
-    def test_newline_only_mutation_fails_digest_verification(self) -> None:
-        path = self.write("packet.yaml", LF_BYTES)
-        digest = sha256(LF_BYTES)
-        runner.verify_packet_digest(path, digest)
-        path.write_bytes(LF_BYTES.replace(b"\n", b"\r\n"))
-        with self.assertRaises(runner.PacketTransportError):
-            runner.verify_packet_digest(path, digest)
-        path.write_bytes(LF_BYTES + b"\n")
-        with self.assertRaises(runner.PacketTransportError):
-            runner.verify_packet_digest(path, digest)
+    def test_every_refusal_is_pinned_to_the_runner_message(self) -> None:
+        check_refusals(runner)
 
 
 if __name__ == "__main__":

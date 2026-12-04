@@ -6,6 +6,8 @@ import styles from "./demand.module.css";
 
 const sameOriginRequest = globalThis.fetch.bind(globalThis);
 const EMPTY_DIGEST = "sha256:";
+const READ_ONLY_REASON = "Unavailable in this release: a signed-in console session is required.";
+const DEPENDENCY_SERVICES: Readonly<Record<string, string>> = { APPROVAL_POLICY_UNAVAILABLE: "the demand approval policy service" };
 
 type Decision = "ACCEPT" | "REJECT";
 type ViewState = "idle" | "submitting" | "ready" | "error";
@@ -50,12 +52,13 @@ function tokens(value: string): string[] {
 
 function errorMessage(payload: unknown, fallback: string): string {
   if (payload && typeof payload === "object" && "code" in payload && typeof payload.code === "string") {
+    if (payload.code in DEPENDENCY_SERVICES) return `${fallback} Unavailable in this release: waiting for ${DEPENDENCY_SERVICES[payload.code]}.`;
     return `${fallback} (${payload.code.replaceAll("_", " ").toLowerCase()})`;
   }
   return fallback;
 }
 
-export function DemandWorkbench() {
+export function DemandWorkbench({ writable }: { readonly writable: boolean }) {
   const [viewState, setViewState] = useState<ViewState>("idle");
   const [message, setMessage] = useState("");
   const [demand, setDemand] = useState<DemandView | null>(null);
@@ -186,7 +189,7 @@ export function DemandWorkbench() {
       setApproval(payload);
       setApprovalEtag(result.headers.get("etag") ?? "");
       setViewState("ready");
-      setMessage(payload.state === "PENDING" ? "Decision recorded; the distinct-reviewer quorum is still pending." : `Approval is now ${payload.state.toLowerCase()}.`);
+      setMessage(payload.state === "REQUESTED" ? "Decision recorded; the distinct-reviewer quorum is still pending." : `Approval is now ${payload.state.toLowerCase()}.`);
     } catch (error) {
       setViewState("error");
       setMessage(error instanceof Error ? error.message : "The reviewer decision was refused.");
@@ -212,6 +215,8 @@ export function DemandWorkbench() {
             ))}
           </ol>
         </section>
+
+        {!writable && <p className={styles.help} role="note">{READ_ONLY_REASON}</p>}
 
         <div className={styles.status} aria-live="polite" aria-busy={viewState === "submitting"}>
           {viewState === "submitting" ? "Applying the guarded transition…" : message}
@@ -250,13 +255,13 @@ export function DemandWorkbench() {
                   <code>{item.id}</code>
                   <p>{item.explanation}</p>
                   <div className={styles.segmented}>
-                    <label><input type="radio" name={item.id} checked={item.decision === "ACCEPT"} onChange={() => updateDecision(item.id, "ACCEPT")} />Accept</label>
-                    <label><input type="radio" name={item.id} checked={item.decision === "REJECT"} onChange={() => updateDecision(item.id, "REJECT")} />Reject</label>
+                    <label><input type="radio" name={item.id} disabled={!writable} checked={item.decision === "ACCEPT"} onChange={() => updateDecision(item.id, "ACCEPT")} />Accept</label>
+                    <label><input type="radio" name={item.id} disabled={!writable} checked={item.decision === "REJECT"} onChange={() => updateDecision(item.id, "REJECT")} />Reject</label>
                   </div>
                 </fieldset>
               ))}
             </div>
-            {!demand && <button className={styles.primaryButton} type="button" disabled={viewState === "submitting"} onClick={() => void create()}>Create demand draft</button>}
+            {!demand && <button className={styles.primaryButton} type="button" disabled={!writable || viewState === "submitting"} onClick={() => void create()}>Create demand draft</button>}
           </section>
 
           <aside className={styles.summary} aria-labelledby="summary-heading">
@@ -271,8 +276,8 @@ export function DemandWorkbench() {
                   <div><dt>Blocking findings</dt><dd>{blockingCount}</dd></div>
                 </dl>
                 <div className={styles.actions}>
-                  {(demand.state === "DRAFT" || demand.state === "BLOCKED") && <button className={styles.primaryButton} type="button" onClick={() => void mutateDemand("validate")}>Validate current evidence</button>}
-                  {demand.state === "VALIDATED" && <button className={styles.primaryButton} type="button" onClick={() => void mutateDemand("approve")}>Request policy approval</button>}
+                  {(demand.state === "DRAFT" || demand.state === "BLOCKED") && <button className={styles.primaryButton} type="button" disabled={!writable} onClick={() => void mutateDemand("validate")}>Validate current evidence</button>}
+                  {demand.state === "VALIDATED" && <button className={styles.primaryButton} type="button" disabled={!writable} onClick={() => void mutateDemand("approve")}>Request policy approval</button>}
                 </div>
                 {demand.findings.length > 0 && (
                   <div className={styles.findings}>
@@ -288,8 +293,8 @@ export function DemandWorkbench() {
                 <strong>{approval.approvedDecisionCount} / {approval.resource.spec.requiredDecisions}</strong>
                 <span>{approval.eligibleReviewerCount} eligible distinct reviewers · expires {approval.resource.spec.expiresAt}</span>
                 <div className={styles.actions}>
-                  <button className={styles.secondaryButton} type="button" disabled={approval.state !== "PENDING"} onClick={() => void decide("REJECT")}>Reject</button>
-                  <button className={styles.primaryButton} type="button" disabled={approval.state !== "PENDING"} onClick={() => void decide("APPROVE")}>Approve</button>
+                  <button className={styles.secondaryButton} type="button" disabled={!writable || approval.state !== "REQUESTED"} onClick={() => void decide("REJECT")}>Reject</button>
+                  <button className={styles.primaryButton} type="button" disabled={!writable || approval.state !== "REQUESTED"} onClick={() => void decide("APPROVE")}>Approve</button>
                 </div>
                 <p className={styles.help}>The requester cannot review their own demand. These controls work only for an authenticated reviewer admitted by the stored policy binding.</p>
               </section>

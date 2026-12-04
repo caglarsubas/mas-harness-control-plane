@@ -714,7 +714,7 @@ export class DemandApprovalStore {
       policyRequest: request,
       policy: admitted,
       policyBindingDigest: sha256(canonicalJson(admitted)),
-      state: "PENDING",
+      state: "REQUESTED",
       revision: 1,
       decisions: Object.freeze([]),
       reasonCode: null,
@@ -764,7 +764,7 @@ export class DemandApprovalStore {
     if (replay) return replay;
     const current = this.requireApproval(context, id);
     this.requireApprovalEtag(current, ifMatch);
-    if (TERMINAL_APPROVAL.has(current.state) || current.state !== "PENDING") throw new ControlError("APPROVAL_TERMINAL", 409);
+    if (TERMINAL_APPROVAL.has(current.state) || current.state !== "REQUESTED") throw new ControlError("APPROVAL_TERMINAL", 409);
     if ((input.decision !== "APPROVE" && input.decision !== "REJECT") || Object.keys(input).length !== 2) {
       throw new ControlError("APPROVAL_DECISION_REFUSED", 422);
     }
@@ -821,7 +821,7 @@ export class DemandApprovalStore {
     const approvals = decisions.filter((item) => item.decision === "APPROVE").length;
     const nextState: ApprovalState = input.decision === "REJECT"
       ? "REJECTED"
-      : approvals >= current.policy.requiredDecisions ? "APPROVED" : "PENDING";
+      : approvals >= current.policy.requiredDecisions ? "APPROVED" : "REQUESTED";
     const approval: ApprovalRow = Object.freeze({
       ...current,
       state: nextState,

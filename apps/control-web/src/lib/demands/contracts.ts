@@ -19,7 +19,7 @@ export type DemandState =
   | "REJECTED"
   | "SUPERSEDED";
 
-export type ApprovalState = "PENDING" | "APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
+export type ApprovalState = "REQUESTED" | "APPROVED" | "REJECTED" | "EXPIRED" | "CANCELLED";
 export type PrerequisiteDecision = "ACCEPT" | "REJECT";
 export type ReviewerDecision = "APPROVE" | "REJECT";
 

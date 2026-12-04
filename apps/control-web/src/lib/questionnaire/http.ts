@@ -85,10 +85,11 @@ export async function listQuestionnaires(request: Request, runtime: Questionnair
 export async function createQuestionnaireSession(request: Request, runtime: QuestionnaireRuntime): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, ["packId", "packVersion"]);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     if (typeof input.packId !== "string" || typeof input.packVersion !== "string") throw new ControlError("REQUEST_BODY_REFUSED", 400);
     const path = "/api/v1alpha1/sessions";
     const result = runtime.sessions.create(
@@ -122,10 +123,11 @@ export async function saveQuestionnaireAnswers(
 ): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, ["stageId", "answers"]);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     if (typeof input.stageId !== "string" || !JOURNEY_STAGES.some((stage) => stage.id === input.stageId) || !Array.isArray(input.answers)) {
       throw new ControlError("REQUEST_BODY_REFUSED", 400);
     }
@@ -159,10 +161,11 @@ export async function reviewQuestionnaireSession(
 ): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, []);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/sessions/${sessionId}/review`;
     const result = runtime.sessions.review(
       context,

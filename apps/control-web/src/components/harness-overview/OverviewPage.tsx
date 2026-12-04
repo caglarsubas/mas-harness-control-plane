@@ -41,6 +41,7 @@ export function OverviewPage({ overview, harnesses, filters, operatorScope = fal
   const visible = overview.spec.harnesses.filter((summary) => matches(summary, harnesses.find((projection) => projection.spec.harnessId === summary.harnessId), filters));
   const visibleIds = new Set(visible.map((summary) => summary.harnessId));
   const selectedAxis = filters.axis === "ALL" ? null : filters.axis;
+  const findingHarness = (findingId: string) => HARNESSES.find((item) => item.id === harnesses.find((projection) => projection.spec.findings.some((owned) => owned.findingId === findingId))?.spec.harnessId);
   return (
     <div className={styles.shell}>
       <header className={styles.topbar}>
@@ -76,7 +77,7 @@ export function OverviewPage({ overview, harnesses, filters, operatorScope = fal
 
         <section className={styles.findings} aria-labelledby="findings-title">
           <div><p className={styles.eyebrow}>Priority queue</p><h2 id="findings-title">Findings that need a decision</h2></div>
-          {overview.spec.priorityFindings.length === 0 ? <p>No blocking findings in this verified projection.</p> : <ol>{overview.spec.priorityFindings.map((finding) => <li key={finding.findingId}><span>{finding.severity}</span><strong>{statusLabel(finding.reasonCode)}</strong><small>{finding.affectedAxis ? statusLabel(finding.affectedAxis) : "Cross-axis"} · owner {finding.ownerRef}</small></li>)}</ol>}
+          {overview.spec.priorityFindings.length === 0 ? <p>No blocking findings in this verified projection.</p> : <ol>{overview.spec.priorityFindings.map((finding) => <li key={finding.findingId}><span>{finding.severity}</span><strong>{statusLabel(finding.reasonCode)}</strong><small>{finding.affectedAxis ? statusLabel(finding.affectedAxis) : "Cross-axis"} · owner {finding.ownerRef}</small>{(() => { const harness = findingHarness(finding.findingId); return harness ? <a href={`/harnesses/${harness.id}`}>Open the {harness.name} harness page</a> : null; })()}</li>)}</ol>}
         </section>
 
         <form className={styles.filters} method="get" aria-label="Filter harness status">
@@ -97,7 +98,7 @@ export function OverviewPage({ overview, harnesses, filters, operatorScope = fal
               return <section key={plane.id} aria-labelledby={`plane-${plane.id}`}><header><div><span>Plane {plane.number}</span><h3 id={`plane-${plane.id}`}><a href={`/planes/${plane.id}`}>{plane.name}</a></h3></div><strong data-state={planeSummary?.aggregateState ?? "EMPTY"}>{statusLabel(planeSummary?.aggregateState ?? "EMPTY")}</strong></header>{planeHarnesses.length === 0 ? <p className={styles.noMatches}>No harness in this plane matches the filters.</p> : <ul>{planeHarnesses.map((summary) => {
                 const definition = HARNESSES.find((item) => item.id === summary.harnessId)!;
                 const axisState = selectedAxis ? harnesses.find((projection) => projection.spec.harnessId === summary.harnessId)?.spec.axes.find((axis) => axis.axis === selectedAxis)?.state : null;
-                return <li key={summary.harnessId}><a href={`/harnesses/${summary.harnessId}`}><span className={styles.harnessNumber}>{definition.number}</span><span><b>{definition.name}</b><small>{statusLabel(summary.selectionState)} · {statusLabel(summary.installationState)} · {summary.blockerCount} blocker{summary.blockerCount === 1 ? "" : "s"}{axisState ? ` · ${statusLabel(selectedAxis!)} ${statusLabel(axisState)}` : ""}</small></span><strong data-state={summary.aggregateState}>{statusLabel(summary.aggregateState)}</strong></a></li>;
+                return <li key={summary.harnessId}><a href={`/harnesses/${summary.harnessId}`}><span className={styles.harnessNumber}>{definition.number}</span><span><b>{definition.name}</b>{summary.selectionState === "NOT_SELECTED" ? <small>Not installed</small> : <small>{statusLabel(summary.selectionState)} · {statusLabel(summary.installationState)} · {summary.blockerCount} blocker{summary.blockerCount === 1 ? "" : "s"}{axisState ? ` · ${statusLabel(selectedAxis!)} ${statusLabel(axisState)}` : ""}</small>}</span><strong data-state={summary.aggregateState}>{summary.selectionState === "NOT_SELECTED" ? "Not selected" : statusLabel(summary.aggregateState)}</strong></a></li>;
               })}</ul>}</section>;
             })}</div>
           </section>

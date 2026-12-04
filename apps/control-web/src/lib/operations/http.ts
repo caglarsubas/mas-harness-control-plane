@@ -49,9 +49,10 @@ function identityCheck(request: Request, body?: Record<string, unknown>): void {
 export async function requestProfileCompilation(request: Request, runtime: OperationRuntime, demandId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await emptyBody(request);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/demands/${demandId}/compile`;
     const result = runtime.store.requestCompilation(
       context,

@@ -59,6 +59,8 @@ function idempotency(request: Request): string {
 export async function createDemand(request: Request, runtime: DemandRuntime): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, [
       "source",
@@ -70,7 +72,6 @@ export async function createDemand(request: Request, runtime: DemandRuntime): Pr
       "executionBudget",
     ]);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = "/api/v1alpha1/demands";
     const result = runtime.store.create(
       context,
@@ -99,10 +100,11 @@ export async function getDemand(request: Request, runtime: DemandRuntime, demand
 export async function validateDemand(request: Request, runtime: DemandRuntime, demandId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, []);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/demands/${demandId}/validate`;
     const result = runtime.store.validate(
       context,
@@ -121,10 +123,11 @@ export async function validateDemand(request: Request, runtime: DemandRuntime, d
 export async function requestDemandApproval(request: Request, runtime: DemandRuntime, demandId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, []);
     identityCheck(request, input);
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/demands/${demandId}/approve`;
     const result = runtime.store.requestApproval(
       context,
@@ -154,6 +157,8 @@ export async function getApproval(request: Request, runtime: DemandRuntime, appr
 export async function recordApprovalDecision(request: Request, runtime: DemandRuntime, approvalId: string): Promise<Response> {
   try {
     assertBrowserMutation(request);
+    identityCheck(request);
+    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const input = await body(request);
     exact(input, ["decision", "reasonCode"]);
     identityCheck(request, input);
@@ -163,7 +168,6 @@ export async function recordApprovalDecision(request: Request, runtime: DemandRu
     ) {
       throw new ControlError("REQUEST_BODY_REFUSED", 400);
     }
-    const context = runtime.authenticator.authenticate(request, true, runtime.nowEpoch());
     const path = `/api/v1alpha1/approvals/${approvalId}/decision`;
     const decision = { decision: input.decision, reasonCode: input.reasonCode } as const;
     const result = runtime.store.decide(

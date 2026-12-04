@@ -30,7 +30,7 @@ export function QuestionnaireCatalogue() {
     let active = true;
     void sameOriginRequest("/api/v1alpha1/questionnaires", { credentials: "same-origin", cache: "no-store" })
       .then(async (result) => {
-        if (!result.ok) throw new Error("The admitted pack catalogue is unavailable.");
+        if (!result.ok) throw new Error("The admitted pack catalogue is unavailable in this release: no industry pack is admitted on this build.");
         const payload = await result.json() as { items?: PackItem[] };
         if (!active) return;
         const next = payload.items ?? [];
@@ -39,7 +39,7 @@ export function QuestionnaireCatalogue() {
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setMessage(error instanceof Error ? error.message : "The admitted pack catalogue is unavailable.");
+        setMessage(error instanceof Error ? error.message : "The admitted pack catalogue is unavailable in this release: no industry pack is admitted on this build.");
         setState("error");
       });
     return () => { active = false; };
