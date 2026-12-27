@@ -26,7 +26,7 @@ describe("overview source semantics", () => {
     expect(overview).toContain("Accessible equivalent");
     expect(overview).toContain("/planes/${plane.id}");
     expect(overview).toContain("/harnesses/${summary.harnessId}");
-    expect(routes).toContain("createFixtureProjectionSet");
+    expect(routes).not.toContain("createFixtureProjectionSet");
   });
 
   it("renders immutable bindings, freshness, findings, filters, and all eleven axes without a score", () => {

@@ -49,11 +49,15 @@ portfolio policy until the existing identity boundary is connected to an
 approved policy adapter. Tests inject narrow policies. A role string, header,
 query value, environment value, or browser storage entry never grants access.
 
-The server-rendered pages use the labelled synthetic fixture so the Phase-0 UI
-can be built, reviewed, and tested without a database, cluster, registry, model,
-external telemetry source, tenant data, or public network. The preview is not a
-production authorization or runtime claim. Production data is available only
-through the authenticated API handlers and a future approved adapter.
+The running console shows no example data. Until a real status reaches it, the
+server-rendered pages name the four planes and sixteen harnesses and say "Not
+known" for each; `/organizations` says that it is not in this release, and no
+organization id resolves to a page. The route store starts empty and refuses
+every source. The synthetic fixture serves tests and the local browser preview
+only, so the full overview can be built, reviewed, and tested without a
+database, cluster, registry, model, external telemetry source, tenant data, or
+public network. Production data is available only through the authenticated API
+handlers and a future approved adapter.
 
 ## Routes
 
