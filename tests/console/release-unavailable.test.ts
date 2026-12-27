@@ -63,11 +63,13 @@ describe("the console is honest about what this release cannot do", () => {
     }
   });
 
-  it("derives writable on the server from the page session for both workbench pages", () => {
+  it("asks the release first, then derives writable on the server from the page session for both workbench pages", () => {
     for (const [path, component] of [["app/demands/page.tsx", "DemandWorkbench"], ["app/profiles/page.tsx", "ProfileWorkbench"]] as const) {
       const source = read(path);
       expect(source, path).toContain("export default async function");
-      expect(source, path).toContain("pageSessionContext(");
+      const closed = source.indexOf("if (!SETUP_PART_IN_RELEASE) return <SetupPartClosed ");
+      expect(closed, path).toBeGreaterThan(0);
+      expect(source.indexOf("pageSessionContext(", closed), path).toBeGreaterThan(closed);
       expect(source, path).toContain("!== null");
       expect(source, path).toContain(`<${component} writable={writable} />`);
     }
@@ -121,8 +123,9 @@ describe("the console is honest about what this release cannot do", () => {
       expect(branch).toMatch(/Not (?:selected|installed|applicable)/u);
       expect(branch).not.toMatch(CODE_WORDS);
     }
-    // J-6: one link naming where the action runs; no action list and no decide control.
-    expect(details).toContain("{action && target ? <a href={target.href}>Next: {words(action).toLowerCase()} (runs in {target.place})</a> : <small>No action is open.</small>}</li>");
+    // J-6: one sentence naming where the action runs; no link into the closed setup part, no action list and no decide control.
+    expect(details).toContain("{action ? <small>Next: {words(action).toLowerCase()} ({NEXT_STEPS[action]})</small> : <small>No action is open.</small>}</li>");
+    expect(details).toContain('ROLLBACK: "runs on the operator side (R10)"');
     expect(details).not.toContain("function NextAction");
     expect(details).not.toContain("permittedActions.map(");
     expect(details).not.toMatch(/<button|onClick|method="post"/iu);

@@ -75,10 +75,13 @@ describe("the questionnaire stage page decides not-found on the server", () => {
     expect(pageSessionContext(new FixtureAuthenticator(), new Headers({ cookie: "fixture=a" }), NOW)?.organizationId).toBe(TENANT_A);
   });
 
-  it("calls notFound() in the stage page after the resolver and before its first JSX return", () => {
+  it("asks the release first in the stage page, then calls notFound() after the resolver and before its next JSX return", () => {
     const source = readFileSync(resolve(`${APP}/[sessionId]/[stageId]/page.tsx`), "utf8");
     const code = source.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/(^|[^:])\/\/.*$/gmu, "$1");
-    const body = code.slice(code.indexOf("export default"));
+    const page = code.slice(code.indexOf("export default"));
+    const closed = "if (!SETUP_PART_IN_RELEASE) return <SetupPartClosed title=\"Guided setup\" />;";
+    expect(page.slice(page.indexOf("}) {") + 4).trimStart().startsWith(closed)).toBe(true);
+    const body = page.replace(closed, "");
     const session = body.indexOf("pageSessionContext(");
     const resolver = body.indexOf("resolveQuestionnaireStage(");
     const missing = body.search(/\bnotFound\(\)/u);
