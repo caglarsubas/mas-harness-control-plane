@@ -46,7 +46,7 @@ export function OverviewPage({ overview, harnesses, filters, operatorScope = fal
     <div className={styles.shell}>
       <header className={styles.topbar}>
         <a className={styles.brand} href="/overview">Planeon <span>Harness control</span></a>
-        <nav aria-label="Control plane"><a aria-current={operatorScope ? undefined : "page"} href="/overview">Tenant overview</a><a aria-current={operatorScope ? "page" : undefined} href="/organizations">Organizations</a><a href="/profiles">Profile review</a></nav>
+        <nav aria-label="Control plane"><a aria-current={operatorScope ? undefined : "page"} href="/overview">Tenant overview</a><a aria-current={operatorScope ? "page" : undefined} href="/organizations">Organizations</a></nav>
       </header>
       <main className={styles.main} id="main-content" tabIndex={-1}>
         <nav className={styles.breadcrumbs} aria-label="Breadcrumb"><a href={operatorScope ? "/organizations" : "/overview"}>{operatorScope ? "Organizations" : "Overview"}</a>{operatorScope && <span aria-current="page">{overview.spec.displayName}</span>}</nav>
@@ -114,5 +114,5 @@ export function OverviewPage({ overview, harnesses, filters, operatorScope = fal
 }
 
 function EmptyOverview({ overview }: { readonly overview: TenantHarnessOverview }) {
-  return <div className={styles.shell}><header className={styles.topbar}><a className={styles.brand} href="/overview">Planeon <span>Harness control</span></a></header><main className={styles.empty} id="main-content" tabIndex={-1}><p className={styles.eyebrow}>Organization · {overview.spec.organizationId}</p><h1>No harness demand exists yet.</h1><p>Start with business context and data readiness. Proposed prerequisites remain separate from installed harnesses.</p><a className={styles.primaryLink} href="/questionnaires">Begin guided setup</a></main></div>;
+  return <div className={styles.shell}><header className={styles.topbar}><a className={styles.brand} href="/overview">Planeon <span>Harness control</span></a></header><main className={styles.empty} id="main-content" tabIndex={-1}><p className={styles.eyebrow}>Organization · {overview.spec.organizationId}</p><h1>No harness demand exists yet.</h1><p>The guided setup is not in this release. Proposed prerequisites remain separate from installed harnesses.</p></main></div>;
 }
