@@ -1,8 +1,9 @@
-import { OverviewPage, parseFilters } from "../../components/harness-overview/OverviewPage";
-import { createFixtureProjectionSet } from "../../lib/harness-status/fixtures";
+import { StatusNotKnown } from "../../components/harness-overview/StatusNotKnown";
+import { PLANES } from "../../lib/harness-status/taxonomy";
 
-export default async function TenantOverviewPage({ searchParams }: { readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>> }) {
-  const query = await searchParams;
-  const projections = createFixtureProjectionSet();
-  return <OverviewPage overview={projections.overview} harnesses={projections.harnesses} filters={parseFilters(query)} />;
+// Rendered for each request: no shared cache may keep this answer past an upgrade.
+export const dynamic = "force-dynamic";
+
+export default function TenantOverviewPage() {
+  return <StatusNotKnown title="Overview" lede="The planes and harnesses of the product, by name." planes={PLANES} />;
 }
