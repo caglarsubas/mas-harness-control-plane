@@ -12,6 +12,20 @@ ALTER TABLE control.operation
   ADD CONSTRAINT operation_operation_type_check
   CHECK (operation_type IN ('COMPILE_PROFILE', 'BUILD_BUNDLE'));
 
+-- The open state of an approval is REQUESTED, as in the console. 003 calls it PENDING and stays as it is.
+ALTER TABLE control.approval
+  DROP CONSTRAINT approval_state_check,
+  DROP CONSTRAINT approval_check4,
+  ADD CONSTRAINT approval_state_check CHECK (state IN ('REQUESTED', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED')),
+  ADD CONSTRAINT approval_reason_check CHECK ((state = 'REQUESTED') = (reason_code IS NULL)),
+  ADD CONSTRAINT approval_reviewers_present CHECK (array_position(eligible_reviewer_digests, NULL) IS NULL);
+
+-- 002 and 003 count the entries of these lists, but an empty place counts too.
+ALTER TABLE control.demand
+  ADD CONSTRAINT demand_prerequisites_present CHECK (array_position(proposed_prerequisite_harness_ids, NULL) IS NULL);
+ALTER TABLE control.questionnaire_session
+  ADD CONSTRAINT questionnaire_session_stages_present CHECK (array_position(completed_stage_ids, NULL) IS NULL);
+
 CREATE TABLE control.profile_approval (
   organization_id uuid NOT NULL REFERENCES control.tenant (organization_id),
   approval_pk uuid NOT NULL,
@@ -25,9 +39,10 @@ CREATE TABLE control.profile_approval (
   policy_digest text NOT NULL CHECK (policy_digest ~ '^sha256:[0-9a-f]{64}$'),
   required_decisions integer NOT NULL CHECK (required_decisions BETWEEN 1 AND 32),
   eligible_reviewer_digests jsonb NOT NULL CHECK (
-    jsonb_typeof(eligible_reviewer_digests) = 'array' AND jsonb_array_length(eligible_reviewer_digests) BETWEEN required_decisions AND 32
+    jsonb_typeof(eligible_reviewer_digests) = 'array' AND jsonb_array_length(eligible_reviewer_digests) BETWEEN required_decisions AND 32 AND
+    NOT eligible_reviewer_digests @> '[null]'
   ),
-  state text NOT NULL CHECK (state IN ('PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED')),
+  state text NOT NULL CHECK (state IN ('REQUESTED', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED')),
   decisions jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(decisions) = 'array'),
   reason_code text CHECK (reason_code IS NULL OR reason_code ~ '^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$'),
   current_revision bigint NOT NULL DEFAULT 1 CHECK (current_revision > 0),
@@ -43,7 +58,7 @@ CREATE TABLE control.profile_approval (
     REFERENCES control.profile_revision (organization_id, profile_pk, revision),
   FOREIGN KEY (organization_id, audit_event_id)
     REFERENCES control.audit_event (organization_id, event_id),
-  CHECK ((state = 'PENDING') = (reason_code IS NULL))
+  CHECK ((state = 'REQUESTED') = (reason_code IS NULL))
 );
 
 CREATE TABLE control.profile_lock (
@@ -99,8 +114,8 @@ CREATE TABLE control.bundle_request (
   UNIQUE (organization_id, request_id),
   UNIQUE (organization_id, lock_pk),
   UNIQUE (organization_id, operation_pk),
-  UNIQUE (source_id, source_partition, source_sequence),
-  UNIQUE (source_event_id),
+  UNIQUE (organization_id, source_id, source_partition, source_sequence),
+  UNIQUE (organization_id, source_event_id),
   FOREIGN KEY (organization_id, profile_pk)
     REFERENCES control.profile (organization_id, profile_pk),
   FOREIGN KEY (organization_id, lock_pk)
@@ -136,6 +151,46 @@ ALTER TABLE control.bundle_request FORCE ROW LEVEL SECURITY;
 CREATE POLICY bundle_request_isolation ON control.bundle_request
   USING (organization_id = control.current_organization_id())
   WITH CHECK (organization_id = control.current_organization_id());
+
+CREATE OR REPLACE FUNCTION control.guard_approval_transition() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+  old_count integer := jsonb_array_length(OLD.decisions);
+  new_count integer := jsonb_array_length(NEW.decisions);
+  retained_prefix jsonb;
+BEGIN
+  IF NEW.organization_id <> OLD.organization_id OR NEW.approval_id <> OLD.approval_id OR
+     NEW.demand_id <> OLD.demand_id OR NEW.demand_revision <> OLD.demand_revision OR
+     NEW.demand_digest <> OLD.demand_digest OR NEW.policy_ref <> OLD.policy_ref OR
+     NEW.policy_binding_digest <> OLD.policy_binding_digest OR NEW.requester_digest <> OLD.requester_digest OR
+     NEW.eligible_reviewer_digests <> OLD.eligible_reviewer_digests OR
+     NEW.required_decisions <> OLD.required_decisions OR NEW.requested_at <> OLD.requested_at OR
+     NEW.expires_at <> OLD.expires_at OR NEW.created_at <> OLD.created_at OR
+     NEW.current_revision <> OLD.current_revision + 1 OR NEW.version <> OLD.version + 1 THEN
+    RAISE EXCEPTION 'APPROVAL_IMMUTABLE_FIELD_OR_REVISION';
+  END IF;
+  IF OLD.state <> 'REQUESTED' THEN
+    RAISE EXCEPTION 'APPROVAL_TERMINAL';
+  END IF;
+  IF NEW.state NOT IN ('REQUESTED', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED') THEN
+    RAISE EXCEPTION 'APPROVAL_TRANSITION_REFUSED';
+  END IF;
+  SELECT COALESCE(jsonb_agg(value ORDER BY ordinal), '[]'::jsonb)
+    INTO retained_prefix
+    FROM jsonb_array_elements(NEW.decisions) WITH ORDINALITY AS entries(value, ordinal)
+    WHERE ordinal <= old_count;
+  IF retained_prefix <> OLD.decisions THEN
+    RAISE EXCEPTION 'APPROVAL_DECISION_PREFIX_MUTATED';
+  END IF;
+  IF NEW.state IN ('REQUESTED', 'APPROVED', 'REJECTED') AND new_count <> old_count + 1 THEN
+    RAISE EXCEPTION 'APPROVAL_DECISION_APPEND_REQUIRED';
+  END IF;
+  IF NEW.state IN ('EXPIRED', 'CANCELLED') AND new_count <> old_count THEN
+    RAISE EXCEPTION 'APPROVAL_TERMINAL_DECISION_REFUSED';
+  END IF;
+  RETURN NEW;
+END;
+$$;
 
 CREATE OR REPLACE FUNCTION control.guard_operation_transition() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -184,6 +239,8 @@ $$;
 
 CREATE FUNCTION control.guard_profile_approval_transition() RETURNS trigger
 LANGUAGE plpgsql AS $$
+DECLARE
+  retained_prefix jsonb;
 BEGIN
   IF NEW.organization_id <> OLD.organization_id OR NEW.approval_pk <> OLD.approval_pk OR
      NEW.approval_id <> OLD.approval_id OR NEW.profile_pk <> OLD.profile_pk OR
@@ -195,9 +252,16 @@ BEGIN
      NEW.current_revision <> OLD.current_revision + 1 OR NEW.version <> OLD.version + 1 OR NEW.updated_at < OLD.updated_at THEN
     RAISE EXCEPTION 'PROFILE_APPROVAL_IMMUTABLE_FIELD_OR_REVISION';
   END IF;
-  IF OLD.state <> 'PENDING' OR NEW.state NOT IN ('PENDING', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED') OR
+  IF OLD.state <> 'REQUESTED' OR NEW.state NOT IN ('REQUESTED', 'APPROVED', 'REJECTED', 'EXPIRED', 'CANCELLED') OR
      jsonb_array_length(NEW.decisions) < jsonb_array_length(OLD.decisions) THEN
     RAISE EXCEPTION 'PROFILE_APPROVAL_TRANSITION_REFUSED';
+  END IF;
+  SELECT COALESCE(jsonb_agg(value ORDER BY ordinal), '[]'::jsonb)
+    INTO retained_prefix
+    FROM jsonb_array_elements(NEW.decisions) WITH ORDINALITY AS entries(value, ordinal)
+    WHERE ordinal <= jsonb_array_length(OLD.decisions);
+  IF retained_prefix <> OLD.decisions THEN
+    RAISE EXCEPTION 'PROFILE_APPROVAL_DECISION_PREFIX_MUTATED';
   END IF;
   RETURN NEW;
 END;

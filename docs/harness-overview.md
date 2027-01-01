@@ -113,8 +113,8 @@ and forces RLS, and uses `control.current_organization_id()`. Grants are limited
 to select, insert, and named update columns. Delete, truncate, DDL, wildcard,
 superuser, and BYPASSRLS authority are absent.
 
-The operator function is `SECURITY DEFINER` with an empty search path, fixed SQL,
-closed pagination, and same-transaction audit. It is revoked from public and all
+The operator function is `SECURITY DEFINER` with the search path `pg_catalog, pg_temp`,
+fixed SQL, closed pagination, and same-transaction audit. It is revoked from public and all
 existing runtime roles; this packet intentionally grants no caller execute
 authority. A later reviewed deployment adapter must supply a separate database
 identity and a policy decision without weakening RLS.

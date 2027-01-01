@@ -121,17 +121,17 @@ CREATE TABLE control.profile_revision (
   evidence_plan_bytes bytea NOT NULL,
   explanation_bytes bytea NOT NULL,
   profile_sha256_bytes bytea NOT NULL,
-  output_digests jsonb NOT NULL CHECK (
+  output_digests jsonb NOT NULL CHECK ((
     jsonb_typeof(output_digests) = 'object' AND
-    jsonb_object_length(output_digests) = 6 AND
     output_digests ?& ARRAY['profile.json', 'bom.json', 'install-plan.json', 'evidence-plan.json', 'explanation.md', 'profile.sha256'] AND
+    output_digests - ARRAY['profile.json', 'bom.json', 'install-plan.json', 'evidence-plan.json', 'explanation.md', 'profile.sha256'] = '{}'::jsonb AND
     (output_digests ->> 'profile.json') ~ '^sha256:[0-9a-f]{64}$' AND
     (output_digests ->> 'bom.json') ~ '^sha256:[0-9a-f]{64}$' AND
     (output_digests ->> 'install-plan.json') ~ '^sha256:[0-9a-f]{64}$' AND
     (output_digests ->> 'evidence-plan.json') ~ '^sha256:[0-9a-f]{64}$' AND
     (output_digests ->> 'explanation.md') ~ '^sha256:[0-9a-f]{64}$' AND
     (output_digests ->> 'profile.sha256') ~ '^sha256:[0-9a-f]{64}$'
-  ),
+  ) IS TRUE),
   created_at timestamptz NOT NULL,
   version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
   audit_event_id uuid NOT NULL,
@@ -151,26 +151,26 @@ ALTER TABLE control.event_inbox
   ADD COLUMN subject_id text,
   ADD COLUMN subject_sequence bigint,
   ADD COLUMN original_envelope jsonb,
-  ADD CONSTRAINT event_inbox_compiler_envelope_closed CHECK (
+  ADD CONSTRAINT event_inbox_compiler_envelope_closed CHECK ((
     (source_id IS NULL AND partition_key IS NULL AND subject_id IS NULL AND subject_sequence IS NULL AND original_envelope IS NULL)
     OR
     (source_id ~ '^source\.[a-z0-9.-]+$' AND partition_key ~ '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$'
       AND subject_id ~ '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$' AND subject_sequence > 0
       AND jsonb_typeof(original_envelope) = 'object')
-  );
+  ) IS TRUE);
 
 ALTER TABLE control.event_outbox
   ADD COLUMN partition_key text,
   ADD COLUMN subject_id text,
   ADD COLUMN subject_sequence bigint,
   ADD COLUMN payload jsonb,
-  ADD CONSTRAINT event_outbox_compiler_payload_closed CHECK (
+  ADD CONSTRAINT event_outbox_compiler_payload_closed CHECK ((
     (partition_key IS NULL AND subject_id IS NULL AND subject_sequence IS NULL AND payload IS NULL)
     OR
     (partition_key ~ '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$'
       AND subject_id ~ '^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$' AND subject_sequence > 0
       AND jsonb_typeof(payload) = 'object')
-  );
+  ) IS TRUE);
 
 CREATE INDEX event_outbox_compiler_delivery_idx
   ON control.event_outbox (organization_id, occurred_at, event_id)
@@ -236,8 +236,11 @@ LANGUAGE plpgsql AS $$
 DECLARE
   submitted_token text := NULLIF(current_setting('planeon.lease_token', true), '');
   submitted_worker text := NULLIF(current_setting('planeon.worker_id', true), '');
-  expired_reclaim boolean := OLD.state = 'LEASED' AND NEW.state = 'LEASED' AND
-    NEW.attempt = OLD.attempt + 1 AND NEW.claimed_at >= OLD.lease_expires_at;
+  expired_reclaim boolean := (OLD.state = 'LEASED' AND NEW.state = 'LEASED' AND
+    NEW.attempt = OLD.attempt + 1 AND NEW.claimed_at >= OLD.lease_expires_at) IS TRUE;
+  -- Nobody holds the token of a third lease that ran out, and there is no fourth: the job may end without it.
+  exhausted boolean := (OLD.state = 'LEASED' AND OLD.attempt = 3 AND NEW.state = 'DEAD_LETTERED' AND
+    NEW.failure_reason = 'RETRY_EXHAUSTED' AND NEW.updated_at >= OLD.lease_expires_at) IS TRUE;
 BEGIN
   IF NEW.organization_id <> OLD.organization_id OR NEW.job_pk <> OLD.job_pk OR NEW.job_id <> OLD.job_id OR
      NEW.operation_pk <> OLD.operation_pk OR NEW.demand_id <> OLD.demand_id OR
@@ -248,19 +251,20 @@ BEGIN
      NEW.version <> OLD.version + 1 OR NEW.updated_at < OLD.updated_at THEN
     RAISE EXCEPTION 'COMPILATION_JOB_IMMUTABLE_FIELD_OR_REVISION';
   END IF;
-  IF OLD.state = 'LEASED' AND NOT expired_reclaim AND
+  IF OLD.state = 'LEASED' AND NOT expired_reclaim AND NOT exhausted AND
      (submitted_token IS DISTINCT FROM OLD.lease_token::text OR submitted_worker IS DISTINCT FROM OLD.lease_owner) THEN
     RAISE EXCEPTION 'LEASE_FENCE_REFUSED';
   END IF;
-  IF NOT (
+  IF (
     (OLD.state IN ('QUEUED', 'RETRY_WAIT') AND NEW.state = 'LEASED' AND NEW.attempt = OLD.attempt + 1) OR
     (OLD.state = 'LEASED' AND NEW.state = 'LEASED' AND NEW.attempt = OLD.attempt AND
       NEW.lease_owner = OLD.lease_owner AND NEW.lease_token = OLD.lease_token AND
       NEW.lease_expires_at > OLD.lease_expires_at) OR
-    (OLD.state = 'LEASED' AND NEW.state IN ('RETRY_WAIT', 'SUCCEEDED', 'DEAD_LETTERED') AND NEW.attempt = OLD.attempt) OR
+    (OLD.state = 'LEASED' AND NEW.state IN ('RETRY_WAIT', 'SUCCEEDED', 'DEAD_LETTERED') AND NEW.attempt = OLD.attempt AND
+      (NEW.state <> 'RETRY_WAIT' OR OLD.attempt < 3)) OR
     (OLD.state = 'LEASED' AND NEW.state = 'LEASED' AND NEW.attempt = OLD.attempt + 1 AND
       NEW.claimed_at >= OLD.lease_expires_at)
-  ) THEN
+  ) IS NOT TRUE THEN
     RAISE EXCEPTION 'COMPILATION_JOB_TRANSITION_REFUSED';
   END IF;
   RETURN NEW;

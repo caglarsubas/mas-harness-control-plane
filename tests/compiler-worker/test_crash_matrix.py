@@ -98,6 +98,27 @@ class CrashMatrixTests(unittest.TestCase):
         self.assertNotIn("input", repr(failed.result_refs).lower())
         self.assertEqual(other.operations[(ORGANIZATION_A, other_operation.id)], failed)
 
+    def test_a_third_lease_that_ran_out_ends_the_job_and_frees_the_queue(self) -> None:
+        store = CompilationStore()
+        operation, stuck = create_job(store, now=NOW)
+        foreign_operation, foreign = create_job(store, organization_id=ORGANIZATION_B, now=NOW)
+        for attempt in (1, 2, 3):
+            self.assertEqual(store.claim(ORGANIZATION_B, WORKER_A, NOW + attempt * 100, lease_seconds=10).attempt, attempt)
+            claimed = store.claim(ORGANIZATION_A, WORKER_A, NOW + attempt * 100, lease_seconds=10)
+            self.assertEqual((claimed.id, claimed.attempt), (stuck.id, attempt))
+        self.assertIsNone(store.claim(ORGANIZATION_A, WORKER_B, NOW + 309))
+        self.assertEqual(store.jobs[(ORGANIZATION_A, stuck.id)].state, "LEASED")
+        _, healthy = create_job(store, now=NOW + 305)
+
+        self.assertEqual(store.claim(ORGANIZATION_A, WORKER_B, NOW + 310).id, healthy.id)
+        ended = store.jobs[(ORGANIZATION_A, stuck.id)]
+        self.assertEqual((ended.state, ended.attempt, ended.failure_reason), ("DEAD_LETTERED", 3, "RETRY_EXHAUSTED"))
+        self.assertIsNone(ended.lease_token)
+        failed = store.operations[(ORGANIZATION_A, operation.id)]
+        self.assertEqual((failed.state, failed.failure_reason, failed.failure_retryable), ("FAILED", "RETRY_EXHAUSTED", False))
+        self.assertEqual((store.jobs[(ORGANIZATION_B, foreign.id)].state, store.jobs[(ORGANIZATION_B, foreign.id)].attempt), ("LEASED", 3))
+        self.assertEqual(store.operations[(ORGANIZATION_B, foreign_operation.id)].state, "RUNNING")
+
     def test_atomic_failpoints_before_create_claim_retry_failure_and_result_commit(self) -> None:
         create_store = CompilationStore()
         create_store.inject_failure("create.before_commit")

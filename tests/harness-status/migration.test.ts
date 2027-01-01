@@ -24,7 +24,7 @@ describe("status projection migration", () => {
     expect(sql).toContain("NEW.source_sequence <> OLD.source_sequence + 1");
     expect(sql).toContain("status_projection_finding_append_only");
     expect(sql).toContain("status_projection_operator_audit_append_only");
-    expect(sql).toContain("SECURITY DEFINER\nSET search_path = ''");
+    expect(sql).toContain("SECURITY DEFINER\nSET search_path = pg_catalog, pg_temp\n");
     expect(sql).toContain("REVOKE ALL ON FUNCTION control.read_authorized_organization_portfolio");
     expect(sql).not.toMatch(/GRANT EXECUTE[\s\S]+read_authorized_organization_portfolio/iu);
   });

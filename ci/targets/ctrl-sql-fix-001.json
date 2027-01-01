@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "CTRL-SQL-FIX-001",
+  "targets": [
+    {
+      "name": "ctrl-sql-fix-001-migrations",
+      "acceptedVariables": {},
+      "argvTemplate": [
+        ["node_modules/.bin/vitest", "run", "tests/bootstrap/migrations.test.ts", "--pool=forks", "--sequence.concurrent=false"]
+      ]
+    }
+  ]
+}
