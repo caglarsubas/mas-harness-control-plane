@@ -1,0 +1,573 @@
+{
+  "schema": "planeon.ctrl-exit-record/v1",
+  "packet": {
+    "id": "CTRL-EXIT-001",
+    "sha256": "f2ea68dd6f7c0e974208eff21dd2dea44ecf656003b806e2e21e545eb3a87239",
+    "publishedIn": "2f024402e2265d45904ad1104fd580a94166c48f"
+  },
+  "base": "2032c6893866266370b1a36960ee0623d2e608c6",
+  "holds": "expectations, never results; committed before the verify; the results are the verify check run and the merge record",
+  "artifact": "control-web",
+  "row": "control-plane.control-web",
+  "targets": [
+    {
+      "target": "transport-bootstrap",
+      "command": [
+        "make",
+        "transport-bootstrap"
+      ],
+      "descriptor": "ci/targets/ctrl-transport-001.json",
+      "descriptorBlob": "8b9a1939d1a4622e97547ef27d3b459d3349b140",
+      "shared": true,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "zero-bill",
+      "command": [
+        "make",
+        "zero-bill"
+      ],
+      "descriptor": "ci/targets/ctrl-001.json",
+      "descriptorBlob": "cc0a85d258fca3dfd5b9ee65b48134b2f335c4ab",
+      "shared": true,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "prefetch-lineage-regression",
+      "command": [
+        "make",
+        "prefetch-lineage-regression"
+      ],
+      "descriptor": "ci/targets/ctrl-fix-001.json",
+      "descriptorBlob": "c36f17b3bfd20b7c36b27ea52af41275ae607079",
+      "shared": true,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "demand-contract",
+      "command": [
+        "make",
+        "demand-contract"
+      ],
+      "descriptor": "ci/targets/ctrl-003.json",
+      "descriptorBlob": "cbe8d0848489f2586fa7572392ecc8905889598f",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "demand-approval-e2e",
+      "command": [
+        "make",
+        "demand-approval-e2e"
+      ],
+      "descriptor": "ci/targets/ctrl-003.json",
+      "descriptorBlob": "cbe8d0848489f2586fa7572392ecc8905889598f",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "profile-contract",
+      "command": [
+        "make",
+        "profile-contract"
+      ],
+      "descriptor": "ci/targets/ctrl-005.json",
+      "descriptorBlob": "3edb37e788eb7d947714e24b1b1dddfb9d1c3903",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "profile-lock-e2e",
+      "command": [
+        "make",
+        "profile-lock-e2e"
+      ],
+      "descriptor": "ci/targets/ctrl-005.json",
+      "descriptorBlob": "3edb37e788eb7d947714e24b1b1dddfb9d1c3903",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "accessibility",
+      "command": [
+        "make",
+        "accessibility"
+      ],
+      "descriptor": "ci/targets/ctrl-006.json",
+      "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "e2e-white-goods",
+      "command": [
+        "make",
+        "e2e-white-goods"
+      ],
+      "descriptor": "ci/targets/ctrl-006.json",
+      "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "status-contract",
+      "command": [
+        "make",
+        "status-contract"
+      ],
+      "descriptor": "ci/targets/ctrl-007.json",
+      "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "overview-e2e",
+      "command": [
+        "make",
+        "overview-e2e"
+      ],
+      "descriptor": "ci/targets/ctrl-007.json",
+      "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "overview-accessibility",
+      "command": [
+        "make",
+        "overview-accessibility"
+      ],
+      "descriptor": "ci/targets/ctrl-007.json",
+      "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "zero-public-browser-requests",
+      "command": [
+        "make",
+        "zero-public-browser-requests"
+      ],
+      "descriptor": "ci/targets/ctrl-007.json",
+      "descriptorBlob": "eb360ccd4f39bba7b9bb79116ec9177373d1a6e3",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-002-regression",
+      "command": [
+        "make",
+        "ctrl-fix-002-regression"
+      ],
+      "descriptor": "ci/targets/ctrl-fix-002.json",
+      "descriptorBlob": "90bec763801dd63fa8075746704aed4fb70d3012",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-003-regression",
+      "command": [
+        "make",
+        "ctrl-fix-003-regression"
+      ],
+      "descriptor": "ci/targets/ctrl-fix-003.json",
+      "descriptorBlob": "57e8e6cd3be00c0ac829ae349cd05bf85587dd50",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-004-page-status",
+      "command": [
+        "make",
+        "ctrl-fix-004-page-status"
+      ],
+      "descriptor": "ci/targets/ctrl-fix-004.json",
+      "descriptorBlob": "2cf6d7040c0bac4c818f742a261bbea50a88afc0",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-fix-004-page-resolver",
+      "command": [
+        "make",
+        "ctrl-fix-004-page-resolver"
+      ],
+      "descriptor": "ci/targets/ctrl-fix-004.json",
+      "descriptorBlob": "2cf6d7040c0bac4c818f742a261bbea50a88afc0",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "transport-raw-digest",
+      "command": [
+        "make",
+        "transport-raw-digest"
+      ],
+      "descriptor": "ci/targets/ctrl-transport-002.json",
+      "descriptorBlob": "fa63914b6b857ef99db201c73cb43a502557593c",
+      "shared": true,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "questionnaire-e2e",
+      "command": [
+        "make",
+        "questionnaire-e2e"
+      ],
+      "descriptor": "ci/targets/ctrl-002.json",
+      "descriptorBlob": "4b5f56038948dc8232819a3fcfc7e20641877b70",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-console-honest-001-console",
+      "command": [
+        "make",
+        "ctrl-console-honest-001-console"
+      ],
+      "descriptor": "ci/targets/ctrl-console-honest-001.json",
+      "descriptorBlob": "8de46a67cbf93d32c6c94d06c0000104a6159808",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-console-honest-001-refusal-pins",
+      "command": [
+        "make",
+        "ctrl-console-honest-001-refusal-pins"
+      ],
+      "descriptor": "ci/targets/ctrl-console-honest-001.json",
+      "descriptorBlob": "8de46a67cbf93d32c6c94d06c0000104a6159808",
+      "shared": true,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-setup-later-001-closed",
+      "command": [
+        "make",
+        "ctrl-setup-later-001-closed"
+      ],
+      "descriptor": "ci/targets/ctrl-setup-later-001.json",
+      "descriptorBlob": "d01b736fd785dff2fb6aae3ce3abaf0361ad54e6",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "ctrl-status-honest-001-not-known",
+      "command": [
+        "make",
+        "ctrl-status-honest-001-not-known"
+      ],
+      "descriptor": "ci/targets/ctrl-status-honest-001.json",
+      "descriptorBlob": "bcb663e0f0c4aaa51b1dfddb4ebf22f4f3f75db4",
+      "shared": false,
+      "expectedStatus": "PASS"
+    },
+    {
+      "target": "security",
+      "command": [
+        "make",
+        "security"
+      ],
+      "descriptor": "ci/targets/ctrl-006.json",
+      "descriptorBlob": "d5451ff7af30a2c26244d31ea4a3e04bd15373af",
+      "shared": false,
+      "expectedStatus": "PASS"
+    }
+  ],
+  "priorRun": {
+    "packet": "CTRL-STATUS-HONEST-001",
+    "head": "01150aaf1921ba8bd0e433354f1de243b76d82ae",
+    "checkRun": "163265285542",
+    "bundle": "v13",
+    "commands": "27 of 27",
+    "mergeRecord": "2026-12-30-mas-harness-control-plane-PR22.json",
+    "mergeRecordSha256": "d2e93d4c33a60b7e7d667b54180da5ea27ee8ec6829929d5174368022b4c1520"
+  },
+  "limits": [
+    {
+      "id": "L1",
+      "statement": "The ready check of control-web always answers 503: its route hands over an empty list of dependencies.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/app/health/ready/route.ts",
+          "lines": "14-16",
+          "contains": "readinessResponse([])",
+          "blob": "636aaa533416eaf35fc23bd2a4f3c3a7cf6848fa"
+        }
+      ],
+      "carriedBy": "the work item CTRL-INTEGRATE-001 (the published packet of the same id is superseded)"
+    },
+    {
+      "id": "L3",
+      "statement": "No target builds an image. The base image has no default; the caller supplies it. No target shows either service on native Linux; that run is still waiting. The browser targets start a browser that is built for a Mac, and the worker's dependency lock names macOS as its acceptance platform. No source file of either service reads a setting from its environment, so none reads the secret that the chart demands for each of them.",
+      "reference": [
+        {
+          "path": "apps/control-web/Containerfile",
+          "lines": "1-2",
+          "contains": "ARG BASE_IMAGE",
+          "blob": "bb7aadaa3cc2b02e151312b3425c602bc734d858"
+        },
+        {
+          "path": "workers/profile-compiler/Containerfile",
+          "lines": "1-2",
+          "contains": "ARG BASE_IMAGE",
+          "blob": "1c0ba321dbc3ac6ebfa118efee1cd9ceef26f0cb"
+        },
+        {
+          "path": "docs/harness-overview.md",
+          "lines": "249-249",
+          "contains": "CONF-LINUX-001",
+          "blob": "292cdb542ff5303bb910d9ac62517ca854312743"
+        },
+        {
+          "path": "e2e/harness-overview.spec.ts",
+          "lines": "5-5",
+          "contains": "chrome-headless-shell-mac-arm64",
+          "blob": "0736efa944f911b5a33d3693109ee0c1947c66ab"
+        },
+        {
+          "path": "workers/profile-compiler/dependencies.lock.json",
+          "lines": "37-38",
+          "contains": "macos-arm64-cpython312",
+          "blob": "75e341745bc93b9927ee182d6b30b1fe8e0f4f28"
+        },
+        {
+          "path": "deploy/helm/control-plane/templates/web.yaml",
+          "lines": "35-37",
+          "contains": "secretRef",
+          "blob": "0930c4ae4171884a5d0211d28996835ce40f113b"
+        },
+        {
+          "path": "deploy/helm/control-plane/templates/worker.yaml",
+          "lines": "36-38",
+          "contains": "secretRef",
+          "blob": "55d9e199245e1071dba7cfb59e6c1c99f45413fe"
+        }
+      ],
+      "carriedBy": "CONTROL-IMAGE-001 for the image; the work item CONF-LINUX-001 (not the published packet of the same id) for the run on native Linux; none yet for the settings"
+    },
+    {
+      "id": "L4",
+      "statement": "The code writes an operator audit, but no request gets that far, because nobody can sign in. No route reads it, and no service role may read or write its table.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/lib/harness-status/http.ts",
+          "lines": "95-96",
+          "contains": "operatorDecision(runtime",
+          "blob": "bf2da5657a7eb161014e6bbf4fdedb5760c813ba"
+        },
+        {
+          "path": "packages/db/migrations/harness-status/001_status_projection.sql",
+          "lines": "186-187",
+          "contains": "status_projection_operator_audit",
+          "blob": "bae8f5c5da8e7e59e87094ff39dcabed4f79b903"
+        }
+      ],
+      "carriedBy": "CONSOLE-READ-MODEL-001"
+    },
+    {
+      "id": "L5",
+      "statement": "Every store of control-web is in memory, the status store among them, and nothing in control-web opens a database connection. What they hold, such as sessions, projections, cursors and audit, is lost at a restart.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/lib/harness-status/projection-store.ts",
+          "lines": "110-114",
+          "contains": "new Map",
+          "blob": "27a7ccacbf521c5620acd14dd7bfad1a6bf150ac"
+        },
+        {
+          "path": "apps/control-web/src/lib/foundation/session.ts",
+          "lines": "85-86",
+          "contains": "new Map",
+          "blob": "3a824db2323df95d8636de51d71a0129b73521f8"
+        }
+      ],
+      "carriedBy": "the work item CTRL-INTEGRATE-001 (the published packet of the same id is superseded)"
+    },
+    {
+      "id": "L6",
+      "statement": "No test of this repository runs a migration, a row-level rule or a store on a live PostgreSQL. By hand, on 29 December 2026, a PostgreSQL 16 refused three of the six migrations: compiler-jobs/004_compiler_jobs.sql, because it calls a function that PostgreSQL does not have, and then profile-lock/005_profile_lock.sql and harness-status/001_status_projection.sql, because they need what 004 makes. The target compiler-crash-matrix expects the refused line of 004 as it stands.",
+      "reference": [
+        {
+          "path": "tests/harness-status/migration.test.ts",
+          "lines": "32-32",
+          "contains": "live PostgreSQL honestly unavailable",
+          "blob": "63648d5338d61aec9f60939f4baf8f88ba6e026a"
+        },
+        {
+          "path": "tests/compiler-worker/test_migration.py",
+          "lines": "1-1",
+          "contains": "live PostgreSQL is unavailable",
+          "blob": "1c14e8dcdfbd11d79f069f79a362a82914e44ba4"
+        },
+        {
+          "path": "packages/db/migrations/compiler-jobs/004_compiler_jobs.sql",
+          "lines": "126-126",
+          "contains": "jsonb_object_length",
+          "blob": "2a17949613f415ba95c30c9bc01f584bca9944c9"
+        },
+        {
+          "path": "packages/db/migrations/profile-lock/005_profile_lock.sql",
+          "lines": "5-5",
+          "contains": "ALTER TABLE control.profile",
+          "blob": "7e2c377754eecd8ba5fee69962dc573c2631a507"
+        },
+        {
+          "path": "packages/db/migrations/harness-status/001_status_projection.sql",
+          "lines": "186-186",
+          "contains": "control_compiler_worker",
+          "blob": "bae8f5c5da8e7e59e87094ff39dcabed4f79b903"
+        },
+        {
+          "path": "tests/compiler-worker/test_migration.py",
+          "lines": "39-39",
+          "contains": "jsonb_object_length(output_digests) = 6",
+          "blob": "1c14e8dcdfbd11d79f069f79a362a82914e44ba4"
+        }
+      ],
+      "carriedBy": "the work item CTRL-SQL-FIX-001 for the three migrations (its published packet of the same id is not merged at the base); the work item CTRL-INTEGRATE-001 (the published packet of the same id is superseded) for the status tables; none yet for the worker"
+    },
+    {
+      "id": "L7",
+      "statement": "The chart is inert: both services are off by default, and all traffic is denied when they are on. A test holds this.",
+      "reference": [
+        {
+          "path": "deploy/helm/control-plane/values.yaml",
+          "lines": "2-2",
+          "contains": "enabled: false",
+          "blob": "8b50c39053055aabbac7b44088f27d15a310be95"
+        },
+        {
+          "path": "deploy/helm/control-plane/values.yaml",
+          "lines": "17-17",
+          "contains": "enabled: false",
+          "blob": "8b50c39053055aabbac7b44088f27d15a310be95"
+        },
+        {
+          "path": "deploy/helm/control-plane/templates/web.yaml",
+          "lines": "94-96",
+          "contains": "ingress: []",
+          "blob": "0930c4ae4171884a5d0211d28996835ce40f113b"
+        },
+        {
+          "path": "deploy/helm/control-plane/templates/worker.yaml",
+          "lines": "56-58",
+          "contains": "ingress: []",
+          "blob": "55d9e199245e1071dba7cfb59e6c1c99f45413fe"
+        },
+        {
+          "path": "tests/bootstrap/test_static_contract.py",
+          "lines": "27-30",
+          "contains": "values.count(\"enabled: false\"), 2",
+          "blob": "ce08c4da56d5e585f352bed5b7be4c087cc2f3aa"
+        }
+      ],
+      "carriedBy": "the chart work of mas-harness-distribution"
+    },
+    {
+      "id": "L8",
+      "statement": "Nobody can sign in: no page or route starts a sign-in, so no session ever exists; only tests complete one. The start address has no page.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/lib/questionnaire/runtime.ts",
+          "lines": "38-38",
+          "contains": "new InMemorySessionStore()",
+          "blob": "2b262a94e32ca5d13bd35fdb27f6628cc95d8dbd"
+        },
+        {
+          "path": "apps/control-web/src/lib/foundation/session.ts",
+          "lines": "231-231",
+          "contains": "completeAuthorization",
+          "blob": "3a824db2323df95d8636de51d71a0129b73521f8"
+        },
+        {
+          "path": "apps/control-web/src/app/page.tsx",
+          "absent": true
+        }
+      ],
+      "carriedBy": "the work item CTRL-INTEGRATE-001 (the published packet of the same id is superseded)"
+    },
+    {
+      "id": "L9",
+      "statement": "The console knows no status. The store is empty and admits no source, and both view policies refuse. The status pages say Not known for every plane and harness. No target starts the server or opens one of its pages in a browser: the browser targets draw documents from renderers that only tests use, and the running console never serves these.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/lib/harness-status/runtime.ts",
+          "lines": "26-32",
+          "contains": "new DenyTenantStatusPolicy()",
+          "blob": "a8f2122d229799601c84e6810f485a663051ed6a"
+        },
+        {
+          "path": "apps/control-web/src/lib/harness-status/page-resolution.ts",
+          "lines": "4-11",
+          "contains": "NOT_KNOWN",
+          "blob": "fa6b436370a35bfda283affa1064498a327baf60"
+        },
+        {
+          "path": "e2e/harness-overview.spec.ts",
+          "lines": "24-24",
+          "contains": "page.setContent(",
+          "blob": "0736efa944f911b5a33d3693109ee0c1947c66ab"
+        },
+        {
+          "path": "e2e/white-goods.spec.ts",
+          "lines": "21-21",
+          "contains": "page.setContent(",
+          "blob": "f12371d00f4d6e9f7682d2e5a7d6d6a8747adc28"
+        },
+        {
+          "path": "e2e/security/accessibility.spec.ts",
+          "lines": "17-17",
+          "contains": "page.setContent(",
+          "blob": "4ab27329af7770167118de7e72afdc9878d7bd2e"
+        }
+      ],
+      "carriedBy": "the work item CTRL-INTEGRATE-001 (the published packet of the same id is superseded)"
+    },
+    {
+      "id": "L10",
+      "statement": "The guided setup is closed by decision: four pages say Not in this release, 21 routes answer 404 NOT_IN_THIS_RELEASE. Its code and tests stay, so targets that test it prove code that no user of this release can reach. The accessibility checks that need a person have not been run, neither for its pages nor for the status pages.",
+      "reference": [
+        {
+          "path": "apps/control-web/src/lib/release/setup-part.ts",
+          "lines": "11-11",
+          "contains": "SETUP_PART_IN_RELEASE: boolean = false",
+          "blob": "28d68c0c2dc708ab87f8efbcd638da3889b6e936"
+        },
+        {
+          "path": "docs/security/accessibility-review.md",
+          "lines": "14-17",
+          "contains": "NOT_RUN_ENV_UNAVAILABLE",
+          "blob": "ee13dc7c5b5b43508fd7e1cb4e53db31a7eec41a"
+        },
+        {
+          "path": "docs/harness-overview.md",
+          "lines": "138-140",
+          "contains": "NOT_RUN_ENV_UNAVAILABLE",
+          "blob": "292cdb542ff5303bb910d9ac62517ca854312743"
+        }
+      ],
+      "carriedBy": "a later release for the guided setup; none yet for the accessibility checks that need a person"
+    }
+  ],
+  "consoleReads": {
+    "status": "NOT_CLAIMED",
+    "features": [
+      "FT-CO-005",
+      "FT-CO-009",
+      "FT-CO-020",
+      "FT-CO-022",
+      "FT-CO-024",
+      "FT-CO-030",
+      "FT-CO-031",
+      "FT-CO-032",
+      "FT-CO-035",
+      "FT-CO-036",
+      "FT-CO-040",
+      "FT-CO-041"
+    ],
+    "reason": "no route and no published contract at the base",
+    "carriedBy": "CONSOLE-READ-MODEL-001"
+  }
+}
