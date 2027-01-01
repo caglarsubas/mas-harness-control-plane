@@ -8,6 +8,16 @@ const config: NextConfig = {
     unoptimized: true,
     remotePatterns: [],
   },
+  // The routes under /ask set their own headers. "same-origin" and not "no-referrer": the page's requests must carry their Origin.
+  headers: async () => [{
+    source: "/ask",
+    headers: [
+      { key: "content-security-policy", value: "frame-ancestors 'none'" },
+      { key: "x-frame-options", value: "DENY" },
+      { key: "x-content-type-options", value: "nosniff" },
+      { key: "referrer-policy", value: "same-origin" },
+    ],
+  }],
   // The packet runner executes strict `tsc --noEmit` immediately before tests
   // and this build. Avoid a second compiler pass in the same bounded CI job.
   typescript: {

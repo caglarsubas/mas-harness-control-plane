@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "CTRL-ASK-PAGE-001",
+  "targets": [
+    {
+      "name": "ctrl-ask-page-001-page",
+      "acceptedVariables": {},
+      "argvTemplate": [
+        ["node_modules/.bin/vitest", "run", "tests/ask/ask.test.ts", "--pool=forks", "--sequence.concurrent=false"]
+      ]
+    }
+  ]
+}
