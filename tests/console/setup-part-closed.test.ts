@@ -13,10 +13,16 @@ const OPEN_ROUTES = [
   "api/v1alpha1/organizations/route.ts",
   "api/v1alpha1/overview/route.ts",
   "api/v1alpha1/planes/[planeId]/route.ts",
+  "ask/question/route.ts",
+  "ask/sources/route.ts",
   "health/live/route.ts",
   "health/ready/route.ts",
+  "signin/return/route.ts",
+  "signin/route.ts",
+  "signout/route.ts",
 ];
 const OPEN_PAGES = [
+  "app/ask/page.tsx",
   "app/harnesses/[harnessId]/page.tsx",
   "app/organizations/[organizationId]/page.tsx",
   "app/organizations/page.tsx",
@@ -76,7 +82,7 @@ function requests(method: string): Request[] {
 }
 
 describe("the setup part is not in this release", () => {
-  it("knows every route file under app/: seven open ones, and 21 of the setup part", () => {
+  it("knows every route file under app/: twelve open ones, and 21 of the setup part", () => {
     expect(routes).toEqual(expect.arrayContaining(OPEN_ROUTES));
     expect(setupRoutes).toHaveLength(21);
   });

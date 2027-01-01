@@ -144,8 +144,8 @@ describe("no shared cache keeps a page past an upgrade", () => {
   // A page whose address has parameters is rendered for each request anyway.
   const plain = files(join(SRC, "app")).map(portable).filter((path) => /\/page\.(?:ts|tsx|js|jsx)$/u.test(path) && !path.includes("["));
 
-  it("knows the seven pages with a plain address", () => {
-    expect(plain).toHaveLength(7);
+  it("knows the eight pages with a plain address", () => {
+    expect(plain).toHaveLength(8);
     expect(plain).toEqual(expect.arrayContaining(["app/organizations/page.tsx", "app/overview/page.tsx"]));
   });
 
