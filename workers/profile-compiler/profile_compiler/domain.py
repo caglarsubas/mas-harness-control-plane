@@ -202,6 +202,13 @@ class CompilationStore:
         return operation, job
 
     def claim(self, organization_id: str, worker_id: str, now: int, lease_seconds: int = 60) -> CompilationJob | None:
+        # Nobody holds the token of a last lease that ran out: the job ends here, so that the next one can be taken.
+        for job in [job for (tenant, _), job in self.jobs.items() if tenant == organization_id]:
+            if (
+                job.state == "LEASED" and job.attempt >= MAX_ATTEMPTS
+                and job.lease_expires_at is not None and job.lease_expires_at <= now
+            ):
+                self._end_failed(job, now, "RETRY_EXHAUSTED", retryable=False)
         eligible = [
             job for (tenant, _), job in self.jobs.items()
             if tenant == organization_id and (
@@ -270,6 +277,10 @@ class CompilationStore:
         current = self._leased(organization_id, job_id, worker_id, lease_token, now)
         if not REASON.fullmatch(reason_code):
             raise StoreError("REASON_CODE_REFUSED")
+        return self._end_failed(current, now, reason_code, retryable=retryable)
+
+    def _end_failed(self, current: CompilationJob, now: int, reason_code: str, *, retryable: bool) -> Operation:
+        organization_id = current.organization_id
         operation = self.operations[(organization_id, current.operation_id)]
         if operation.state != "RUNNING":
             raise StoreError("OPERATION_TERMINAL")
@@ -283,7 +294,7 @@ class CompilationStore:
         )
         emitted = self._event(failed_operation, "RUNNING", reason_code)
         self._fail("failure.before_commit")
-        self.jobs[(organization_id, job_id)] = failed_job
+        self.jobs[(organization_id, current.id)] = failed_job
         self.operations[(organization_id, operation.id)] = failed_operation
         self.outbox.append(emitted)
         self.audit.append({"type": "harness.operation.state.changed.v1", "aggregateId": operation.id})

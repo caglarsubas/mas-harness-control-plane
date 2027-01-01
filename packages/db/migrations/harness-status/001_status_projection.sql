@@ -45,13 +45,13 @@ CREATE TABLE control.status_projection_cursor (
   organization_id uuid NOT NULL REFERENCES control.tenant (organization_id),
   source_id text NOT NULL CHECK (source_id ~ '^source\.[a-z0-9-]+$'),
   source_sequence bigint NOT NULL CHECK (source_sequence > 0),
-  source_cursor text NOT NULL CHECK (source_cursor ~ '^[A-Za-z0-9._:-]{1,256}$'),
+  source_cursor text NOT NULL CHECK (source_cursor ~ '^[A-Za-z0-9._:-]+$' AND char_length(source_cursor) <= 256),
   source_event_id text NOT NULL CHECK (source_event_id ~ '^event\.[a-z0-9._:-]+$'),
   source_content_digest text NOT NULL CHECK (source_content_digest ~ '^sha256:[0-9a-f]{64}$'),
   observed_at timestamptz NOT NULL,
   state text NOT NULL CHECK (state IN ('CURRENT', 'SOURCE_UNAVAILABLE')),
   PRIMARY KEY (organization_id, source_id),
-  UNIQUE (source_id, source_event_id)
+  UNIQUE (organization_id, source_id, source_event_id)
 );
 
 CREATE TABLE control.status_projection_finding (
@@ -151,11 +151,11 @@ CREATE FUNCTION control.read_authorized_organization_portfolio(
 ) RETURNS TABLE (organization_id uuid, projection jsonb)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
   IF p_subject_digest !~ '^sha256:[0-9a-f]{64}$' OR p_policy_digest !~ '^sha256:[0-9a-f]{64}$' OR
-     p_limit NOT BETWEEN 1 AND 200 OR
+     p_limit IS NULL OR p_limit NOT BETWEEN 1 AND 200 OR
      (p_aggregate_state IS NOT NULL AND p_aggregate_state NOT IN ('EMPTY', 'READY', 'DEGRADED', 'BLOCKED', 'FAILED', 'REVOKED')) THEN
     RAISE EXCEPTION 'OPERATOR_PORTFOLIO_INPUT_REFUSED';
   END IF;
@@ -166,7 +166,7 @@ BEGIN
     (p_event_id, p_subject_digest, 'organization:portfolio:view', COALESCE(p_target_organization_id::text, 'LIST'),
      CASE WHEN p_policy_allowed THEN 'ALLOW' ELSE 'DENY' END, p_policy_digest, p_occurred_at);
 
-  IF NOT p_policy_allowed THEN
+  IF p_policy_allowed IS NOT TRUE THEN
     RETURN;
   END IF;
 

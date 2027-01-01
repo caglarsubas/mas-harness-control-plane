@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "planeon.control.migration-order/v1",
+  "files": [
+    "001_foundation.sql",
+    "questionnaire/002_questionnaire.sql",
+    "demand/003_demand_approval.sql",
+    "compiler-jobs/004_compiler_jobs.sql",
+    "profile-lock/005_profile_lock.sql",
+    "harness-status/001_status_projection.sql"
+  ]
+}

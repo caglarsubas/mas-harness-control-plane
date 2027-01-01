@@ -12,6 +12,7 @@ WITH candidate AS (
   SELECT organization_id, job_id
   FROM control.compilation_job
   WHERE organization_id = %s
+    AND attempt < 3
     AND ((state IN ('QUEUED', 'RETRY_WAIT') AND available_at <= %s)
       OR (state = 'LEASED' AND lease_expires_at <= %s))
   ORDER BY available_at, created_at, job_id

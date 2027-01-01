@@ -36,7 +36,7 @@ class MigrationContractTests(unittest.TestCase):
             "new.claimed_at >= old.lease_expires_at",
             "not expired_reclaim",
             "unique (organization_id, demand_id, demand_revision, demand_digest, compiler_wheel_digest, catalog_digest)",
-            "jsonb_object_length(output_digests) = 6",
+            "'explanation.md', 'profile.sha256'] = '{}'::jsonb",
             "original_envelope jsonb",
             "payload jsonb",
             "event_inbox_compiler_subject_sequence_unique",
@@ -45,6 +45,44 @@ class MigrationContractTests(unittest.TestCase):
         ):
             source = self.normalized + " " + (Path(__file__).resolve().parents[2] / "workers" / "profile-compiler" / "profile_compiler" / "postgres.py").read_text().lower()
             self.assertIn(phrase, source)
+
+    def test_a_third_lease_that_ran_out_can_end_and_is_never_claimed_again(self) -> None:
+        source = (Path(__file__).resolve().parents[2] / "workers" / "profile-compiler" / "profile_compiler" / "postgres.py").read_text()
+        claim = re.sub(r"\s+", " ", source[source.index("CLAIM_SQL"):source.index("FENCED_JOB_SQL")])
+        self.assertIn("WHERE organization_id = %s AND attempt < 3 AND ((state IN", claim)
+        guard = self.normalized[self.normalized.index("function control.guard_compilation_job_transition"):]
+        guard = guard[:guard.index("end; $$;")]
+        self.assertIn(
+            "exhausted boolean := (old.state = 'leased' and old.attempt = 3 and new.state = 'dead_lettered' and "
+            "new.failure_reason = 'retry_exhausted' and new.updated_at >= old.lease_expires_at) is true;",
+            guard,
+        )
+        self.assertIn("if old.state = 'leased' and not expired_reclaim and not exhausted and", guard)
+
+    def test_no_empty_value_slips_through_the_lease_guard(self) -> None:
+        guard = self.normalized[self.normalized.index("function control.guard_compilation_job_transition"):]
+        guard = guard[:guard.index("end; $$;")]
+        self.assertIn(
+            "expired_reclaim boolean := (old.state = 'leased' and new.state = 'leased' and "
+            "new.attempt = old.attempt + 1 and new.claimed_at >= old.lease_expires_at) is true;",
+            guard,
+        )
+        self.assertIn(") is not true then raise exception 'compilation_job_transition_refused';", guard)
+        self.assertNotIn("if not (", guard)
+
+    def test_the_last_attempt_never_waits_for_another(self) -> None:
+        self.assertIn(
+            "(old.state = 'leased' and new.state in ('retry_wait', 'succeeded', 'dead_lettered') and new.attempt = old.attempt and "
+            "(new.state <> 'retry_wait' or old.attempt < 3)) or",
+            self.normalized,
+        )
+
+    def test_no_output_digest_may_be_json_null(self) -> None:
+        rule = self.normalized[self.normalized.index("output_digests jsonb not null check ("):]
+        rule = rule[:rule.index("created_at timestamptz")]
+        self.assertTrue(rule.startswith("output_digests jsonb not null check (( jsonb_typeof(output_digests) = 'object' and "))
+        self.assertTrue(rule.rstrip().endswith(") is true),"))
+        self.assertEqual(rule.count("output_digests ->> "), 6)
 
     def test_least_privilege_roles_have_no_bypass_or_destructive_grants(self) -> None:
         self.assertIn("control_compiler_worker nologin noinherit nobypassrls", self.normalized)
