@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { StatusError, StatusLoading } from "../../apps/control-web/src/components/harness-overview/StatusBoundary";
 import { createFixtureProjectionSet, FIXTURE_NOW_EPOCH, FIXTURE_ORGANIZATION_ID, sourceSummary } from "../../apps/control-web/src/lib/harness-status/fixtures";
@@ -11,7 +11,11 @@ import { HARNESSES, PLANES } from "../../apps/control-web/src/lib/harness-status
 
 const SRC = resolve("apps/control-web/src");
 const FIXTURES = "lib/harness-status/fixtures.ts";
-const SENTENCE = "This console has not received a status from the operator. Not known says nothing good or bad about a harness.";
+// Somebody who may see the pages, in an installation that has told this console nothing. Who may, and what stands there then, is in console.test.ts.
+vi.mock("../../apps/control-web/src/lib/console/view", () => ({
+  viewFor: async () => ({ state: "ALLOWED", installation: { now: Date.UTC(2026, 11, 31, 12), since: null, programs: [], counts: { reason: "RECORD_NOT_READ" }, documents: { reason: "SOURCE_SERVICE_UNAVAILABLE" } } }),
+}));
+const SENTENCE = "No program reports a state for a harness, so none is known. Not known says nothing good or bad about a harness.";
 const EXAMPLES = [[FIXTURE_ORGANIZATION_ID, "Marmara Thermal Systems"], ["org.copper-ridge-labs", "Copper Ridge Materials Lab"]] as const;
 // Each id, each name and the first two words of each name, in small letters.
 const EXAMPLE_NAMES = EXAMPLES.flatMap(([id, name]) => [id, name, name.split(" ").slice(0, 2).join(" ")]).map((value) => value.toLowerCase());

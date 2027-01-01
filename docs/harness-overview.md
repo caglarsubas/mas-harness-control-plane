@@ -49,9 +49,10 @@ portfolio policy until the existing identity boundary is connected to an
 approved policy adapter. Tests inject narrow policies. A role string, header,
 query value, environment value, or browser storage entry never grants access.
 
-The running console shows no example data. Until a real status reaches it, the
-server-rendered pages name the four planes and sixteen harnesses and say "Not
-known" for each; `/organizations` says that it is not in this release, and no
+The running console shows no example data. Its status pages stand behind the
+sign-in and show what the console can really know, see [console.md](console.md).
+No program reports a state for a harness, so they name the four planes and
+sixteen harnesses and say "Not known" for each; `/organizations` says that it is not in this release, and no
 organization id resolves to a page. The route store starts empty and refuses
 every source. The synthetic fixture serves tests and the local browser preview
 only, so the full overview can be built, reviewed, and tested without a

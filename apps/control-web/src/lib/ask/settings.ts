@@ -5,6 +5,7 @@ import { isIP } from "node:net";
 import { resolve } from "node:path";
 import { createSecureContext } from "node:tls";
 
+import { PROGRAM_NAMES, type Installed } from "../console/programs";
 import { parseJsonNoDuplicates } from "../foundation/canonical";
 import type { Trust } from "./call";
 
@@ -15,12 +16,16 @@ export interface AskSettings {
   readonly gatewayTrust: Trust | null;
   readonly routeId: string;
   readonly waitMs: number;
+  /** The programs whose state the console shows, or none when the installation does not name them. */
+  readonly programs: readonly Installed[];
   readonly signIn: {
     readonly authorizationEndpoint: string;
     readonly tokenEndpoint: string;
     readonly tokenTrust: Trust | null;
     readonly clientId: string;
     readonly scope: string;
+    /** Where a sign-out goes on to, or null when the bank does not want it to end the sign-in service's own session. */
+    readonly endSessionEndpoint: string | null;
   };
 }
 
@@ -151,6 +156,39 @@ function listening(folder: string, root: Members): Listening {
   return Object.freeze({ address: listenAddress, callPort, healthPort, tls: Object.freeze(tls) });
 }
 
+// All six or none: a program that is missing here would be missing on the page without a word. A health answer does not say whose it is,
+// so one address for two programs, or this console's own, would show a "ready" of somebody else.
+function programs(value: unknown, ownHealthPort: unknown): readonly Installed[] {
+  if (value === undefined) return Object.freeze([]);
+  if (!Array.isArray(value)) refuse("SETTING_WRONG_TYPE", "programs");
+  const read = value.map((item: unknown, index): Installed => {
+    const within = `programs number ${index + 1}.`;
+    const one = members(item, ["name", "healthAddress", "version", "sourceCommit"], [], within);
+    const name = PROGRAM_NAMES.find((known) => known === one.name) ?? refuse("SETTING_OUT_OF_RANGE", `${within}name`);
+    // Health has no TLS by agreement, so this is the one plain address that may lead to another machine, and only to a name of the installation.
+    const healthAddress = text(one.healthAddress, /^http:\/\/(?:127\.0\.0\.1|planeon-[a-z0-9-]{1,50}):[1-9]\d{1,4}$/u, `${within}healthAddress`);
+    if (!URL.canParse(healthAddress) || healthAddress === `http://${HERE}:${String(ownHealthPort)}`) refuse("SETTING_OUT_OF_RANGE", `${within}healthAddress`);
+    return Object.freeze({
+      name,
+      healthAddress,
+      version: one.version === null ? null : text(one.version, /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/u, `${within}version`),
+      sourceCommit: text(one.sourceCommit, /^[0-9a-f]{40}$/u, `${within}sourceCommit`),
+    });
+  });
+  const different = (values: readonly string[]): boolean => new Set(values).size === PROGRAM_NAMES.length;
+  if (read.length !== PROGRAM_NAMES.length || !different(read.map((one) => one.name)) || !different(read.map((one) => one.healthAddress))) refuse("SETTING_OUT_OF_RANGE", "programs");
+  return Object.freeze(read);
+}
+
+// The bank says yes or no, for a yes can sign a person out of its other programs too. There is no default.
+function endSession(signIn: Members): string | null {
+  const wanted = signIn.endSignInSession;
+  if (typeof wanted !== "boolean") refuse("SETTING_WRONG_TYPE", "signIn.endSignInSession");
+  if (wanted && signIn.endSessionEndpoint === undefined) refuse("SETTING_MISSING", "signIn.endSessionEndpoint");
+  if (!wanted && signIn.endSessionEndpoint !== undefined) refuse("SETTING_OUT_OF_RANGE", "signIn.endSessionEndpoint");
+  return wanted ? address(signIn.endSessionEndpoint, false, "signIn.endSessionEndpoint") : null;
+}
+
 export function readSettings(folder: string | undefined): StartSettings {
   if (!folder || !look(folder)?.isDirectory()) refuse("SETTINGS_FOLDER_UNREADABLE");
   let source: string;
@@ -166,9 +204,9 @@ export function readSettings(folder: string | undefined): StartSettings {
   } catch {
     refuse("SETTINGS_FILE_MALFORMED");
   }
-  const root = members(value, ["schemaVersion", "publicAddress", "gatewayAddress", "routeId", "waitMs", "signIn", "callPort", "healthPort"], ["listenAddress", "tlsCertificateFile", "tlsKeyFile", "trustedCaFile"]);
-  const signIn = members(root.signIn, ["authorizationEndpoint", "tokenEndpoint", "clientId", "scope"], ["trustedCaFile"], "signIn.");
-  if (root.schemaVersion !== "planeon.control.ask-settings/v1") refuse("SETTING_OUT_OF_RANGE", "schemaVersion");
+  const root = members(value, ["schemaVersion", "publicAddress", "gatewayAddress", "routeId", "waitMs", "signIn", "callPort", "healthPort"], ["listenAddress", "tlsCertificateFile", "tlsKeyFile", "trustedCaFile", "programs"]);
+  const signIn = members(root.signIn, ["authorizationEndpoint", "tokenEndpoint", "clientId", "scope", "endSignInSession"], ["trustedCaFile", "endSessionEndpoint"], "signIn.");
+  if (root.schemaVersion !== "planeon.control.ask-settings/v2") refuse("SETTING_OUT_OF_RANGE", "schemaVersion");
   const gatewayAddress = address(root.gatewayAddress, true, "gatewayAddress");
   const tokenEndpoint = address(signIn.tokenEndpoint, false, "signIn.tokenEndpoint");
   return Object.freeze({
@@ -178,6 +216,7 @@ export function readSettings(folder: string | undefined): StartSettings {
       gatewayTrust: trust(folder, gatewayAddress, root.trustedCaFile, "TLSv1.3", "trustedCaFile"),
       routeId: text(root.routeId, /^(?=.{1,128}$)[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+$/u, "routeId"),
       waitMs: whole(root.waitMs, 100, 120_000, "waitMs"),
+      programs: programs(root.programs, root.healthPort),
       signIn: Object.freeze({
         authorizationEndpoint: address(signIn.authorizationEndpoint, false, "signIn.authorizationEndpoint"),
         tokenEndpoint,
@@ -185,6 +224,7 @@ export function readSettings(folder: string | undefined): StartSettings {
         tokenTrust: trust(folder, tokenEndpoint, signIn.trustedCaFile, "TLSv1.2", "signIn.trustedCaFile"),
         clientId: text(signIn.clientId, /^[\x21-\x7e]{1,256}$/u, "signIn.clientId"),
         scope: text(signIn.scope, /^[\x20-\x7e]{1,512}$/u, "signIn.scope"),
+        endSessionEndpoint: endSession(signIn),
       }),
     }),
     listening: listening(folder, root),

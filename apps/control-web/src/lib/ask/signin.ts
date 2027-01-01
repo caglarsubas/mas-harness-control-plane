@@ -10,7 +10,7 @@ import type { AskSettings } from "./settings";
 
 const TOKEN_REPLY_BYTES = 65_536;
 
-function goTo(address: string, cookies: readonly string[] = []): Response {
+export function goTo(address: string, cookies: readonly string[] = []): Response {
   const headers = new Headers({ ...API_SECURITY_HEADERS, location: address });
   for (const cookie of cookies) headers.append("set-cookie", cookie);
   return new Response(null, { status: 303, headers });
@@ -18,7 +18,7 @@ function goTo(address: string, cookies: readonly string[] = []): Response {
 
 const returnAddress = (settings: AskSettings): string => `${settings.publicAddress}/signin/return`;
 
-export function startSignIn(settings: AskSettings): Response {
+export function startSignIn(settings: AskSettings, wanted: string): Response {
   const state = secret();
   const verifier = secret(48);
   const target = new URL(settings.signIn.authorizationEndpoint);
@@ -31,7 +31,7 @@ export function startSignIn(settings: AskSettings): Response {
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
   }).toString();
-  return goTo(target.href, [setCookie(ATTEMPT_COOKIE, sealAttempt(state, verifier), ATTEMPT_SECONDS)]);
+  return goTo(target.href, [setCookie(ATTEMPT_COOKIE, sealAttempt(state, verifier, wanted), ATTEMPT_SECONDS)]);
 }
 
 function same(left: string, right: string): boolean {
@@ -73,9 +73,9 @@ export async function finishSignIn(settings: AskSettings, request: Request): Pro
     const standing = before && await standingSession(settings, token, before.open);
     const cookie = keepSession(token, { open: standing ?? await openSession(settings, token) }, seconds);
     if (cookie === null) throw new ServiceAway("full");
-    return goTo(`${settings.publicAddress}/ask`, [cleared, setCookie(SESSION_COOKIE, cookie)]);
+    return goTo(settings.publicAddress + attempt.wanted, [cleared, setCookie(SESSION_COOKIE, cookie)]);
   } catch (error) {
     const trouble = error instanceof NotSignedIn ? "refused" : error instanceof TooManyOpen ? "busy" : "unavailable";
-    return goTo(`${settings.publicAddress}/ask?signin=${trouble}`, [cleared]);
+    return goTo(`${settings.publicAddress}${attempt.wanted}?signin=${trouble}`, [cleared]);
   }
 }
