@@ -1,3 +1,4 @@
+import { startLooking } from "../console/looking";
 import { readSettings, SettingRefused, theRun } from "./settings";
 
 // Next.js would log an error of the start hook and go on, so the process ends here: 64 for a setting, 1 for what nobody foresaw.
@@ -13,7 +14,9 @@ export function readAtStart(): void {
   try {
     // Next.js's own start file speaks plain http on every address.
     if (!run) throw new SettingRefused("START_FILE_REFUSED");
-    run.tell(readSettings(folder));
+    const settings = readSettings(folder);
+    run.tell(settings);
+    startLooking(settings.page.programs);
   } catch (error) {
     if (error instanceof SettingRefused) end(64, { msg: "SETTING_REFUSED", reason: error.reason, setting: error.setting });
     else end(1, { msg: "NOT_FORESEEN" });

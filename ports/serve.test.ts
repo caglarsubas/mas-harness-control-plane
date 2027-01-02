@@ -43,9 +43,9 @@ async function start(change: object = {}, startFile = "serve.mjs", more: Record<
   const [calls, health] = [await freePort(), await freePort()];
   const settings = mkdtempSync(at("settings-"));
   writeFileSync(join(settings, "settings.json"), JSON.stringify({
-    schemaVersion: "planeon.control.ask-settings/v1", callPort: calls, healthPort: health, publicAddress: `https://${HERE}:${calls}`, gatewayAddress: `http://${HERE}:1`,
+    schemaVersion: "planeon.control.ask-settings/v2", callPort: calls, healthPort: health, publicAddress: `https://${HERE}:${calls}`, gatewayAddress: `http://${HERE}:1`,
     routeId: "answer.general", waitMs: 1_000, tlsCertificateFile: at("page.crt"), tlsKeyFile: at("page.key"),
-    signIn: { authorizationEndpoint: `http://${HERE}:1/authorize`, tokenEndpoint: `http://${HERE}:1/token`, clientId: "control-web", scope: "openid" }, ...change,
+    signIn: { authorizationEndpoint: `http://${HERE}:1/authorize`, tokenEndpoint: `http://${HERE}:1/token`, clientId: "control-web", scope: "openid", endSignInSession: false }, ...change,
   }));
   const program = spawn(process.execPath, [join(BUILT, startFile)], { env: { PATH: process.env.PATH ?? "", NEXT_TELEMETRY_DISABLED: "1", PLANEON_SETTINGS_DIR: settings, PORT: String(calls), HOSTNAME: HERE, ...more } as NodeJS.ProcessEnv });
   programs.push(program);
@@ -153,7 +153,7 @@ describe("the page behind serve.mjs", () => {
     });
     await new Promise<void>((done) => { made.listen(0, HERE, done); });
     const address = `http://${HERE}:${(made.address() as AddressInfo).port}`;
-    const page = await up({ gatewayAddress: address, signIn: { authorizationEndpoint: `${address}/authorize`, tokenEndpoint: `${address}/token`, clientId: "control-web", scope: "openid" } });
+    const page = await up({ gatewayAddress: address, signIn: { authorizationEndpoint: `${address}/authorize`, tokenEndpoint: `${address}/token`, clientId: "control-web", scope: "openid", endSignInSession: false } });
     const own = `https://${HERE}:${page.calls}`;
     const cookie = (answer: Answer): string => (answer.headers["set-cookie"] as string[]).map((one) => one.split(";", 1)[0]!).filter((one) => !one.endsWith("=")).join("; ");
     const sent = await get(`${own}/signin`);
@@ -200,6 +200,51 @@ describe("the page behind serve.mjs", () => {
     for (const one of callers) expect(await one.rest()).toBeLessThan((times * length) / 2);
     expect((await get(`http://${HERE}:${page.calls}/ask`)).status).toBe(200);
   }, 90_000);
+
+  // The start hook looks and the pages read, and Next.js builds the two as bundles of their own.
+  it("shows on the overview what its own start hook has seen of six programs", async () => {
+    const asked: string[] = [];
+    const names = ["experience-gateway", "policy-decision", "orchestration-api", "orchestration-worker", "retrieval-service", "model-service"];
+    // Each has a port of its own, for the settings refuse one address for two programs. The first one is the gateway and the sign-in service too.
+    const neighbours = names.map(() => createHttp((request, response) => {
+      asked.push(request.url!);
+      const words: Record<string, object> = {
+        "/token": { access_token: "made-up", token_type: "Bearer", expires_in: 300 },
+        "/experience/v1/sessions": { sessionId: "session.a" },
+        "/experience/v1/status": { questions: null, questionsReason: "RECORD_NOT_READ", documents: { count: 0, newest: null }, documentsReason: null },
+        "/health/ready": { status: "ready" },
+      };
+      request.resume();
+      response.writeHead(request.url === "/experience/v1/sessions" ? 201 : 200, { "content-type": "application/json" }).end(JSON.stringify(words[request.url!]));
+    }));
+    await Promise.all(neighbours.map((one) => new Promise<void>((done) => { one.listen(0, HERE, done); })));
+    try {
+      const addresses = neighbours.map((one) => `http://${HERE}:${(one.address() as AddressInfo).port}`);
+      const address = addresses[0]!;
+      const { calls } = await up({
+        gatewayAddress: address, programs: names.map((name, index) => ({ name, healthAddress: addresses[index], version: null, sourceCommit: "0".repeat(40) })),
+        signIn: { authorizationEndpoint: `${address}/authorize`, tokenEndpoint: `${address}/token`, clientId: "control-web", scope: "openid", endSignInSession: false },
+      });
+      await expect.poll(() => asked.length).toBe(6);
+      const pages = `https://${HERE}:${calls}`;
+      const cookie = (answer: Answer): string => (answer.headers["set-cookie"] as string[]).map((one) => one.split(";", 1)[0]!).filter((one) => !one.endsWith("=")).join("; ");
+      expect((await get(`${pages}/overview`)).text).not.toContain("data-program");
+      const start = await get(`${pages}/signin?to=/overview`);
+      const state = new URL(String(start.headers.location)).searchParams.get("state")!;
+      const back = await get(`${pages}/signin/return?code=a&state=${state}`, { headers: { cookie: cookie(start) } });
+      expect(back.headers.location).toBe(`${pages}/overview`);
+      const { text, headers } = await get(`${pages}/overview`, { headers: { cookie: cookie(back) } });
+      expect(text.match(/data-program="[a-z-]+" data-state="READY"/gu)).toHaveLength(6);
+      expect(headers["x-frame-options"]).toBe("DENY");
+      expect(headers["cache-control"]).toMatch(/no-store/u);
+      for (const path of ["/planes/runtime", "/harnesses/runtime.experience"]) {
+        const other = await get(`${pages}${path}`, { headers: { cookie: cookie(back) } });
+        expect(other.text).toContain("data-object");
+        expect(other.headers["cache-control"]).toMatch(/no-store/u);
+      }
+      expect(asked.filter((one) => one === "/health/ready")).toHaveLength(6);
+    } finally { for (const one of neighbours) { one.close(); one.closeAllConnections(); } }
+  });
 
   it("answers 100 requests on one connection, then hangs up", async () => {
     const page = await up({ tlsCertificateFile: undefined, tlsKeyFile: undefined, publicAddress: `http://${HERE}:1` });

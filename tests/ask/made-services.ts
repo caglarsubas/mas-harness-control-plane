@@ -11,10 +11,17 @@ export const VERSION = `sha256:${"0123456789abcdef".repeat(4)}`;
 export const PASSAGE = "Up to <b>30</b> days a year.\nAsk your manager & wait.";
 export const PASSAGE_DIGEST = `sha256:${"ab".repeat(32)}`;
 
+export const STATUS = {
+  questions: { from: "2026-12-30T12:00:00Z", to: "2026-12-31T12:00:00Z", taken: 41, answered: 30, notAnswered: 5, withheld: 2, endedOtherwise: 3, noEndSeen: 1, refused: 7, unreadLines: 0 },
+  questionsReason: null,
+  documents: { count: 14, newest: { version: VERSION, loadedAt: "2026-12-29T08:15:00Z" } },
+  documentsReason: null,
+};
+
 export type Person = "reader" | "stranger" | "nobody";
 export type Answer = "ANSWERED" | "NO_MATCH" | "BUDGET_EXHAUSTED" | "ANSWER_SOURCES_UNREADABLE" | "END_NOT_READ_IN_TIME" | "SEARCH_NOT_PERMITTED" | "INDEX_STALE" | "WITHHELD" | "EXPIRED" | "FAILED" | "GONE" | "TEXT_REFUSED" | "BROKEN" | "SILENT" | "AWAY";
 
-interface Seen { readonly method: string; readonly path: string; readonly authorization: string; readonly key: string; readonly body: string }
+interface Seen { readonly method: string; readonly path: string; readonly authorization: string; readonly key: string; readonly body: string; readonly cookie: string }
 
 async function body(request: IncomingMessage): Promise<string> {
   const parts: Buffer[] = [];
@@ -32,7 +39,8 @@ export function madeServices() {
   const sessions = new Map<string, { readonly person: Person; readonly tasks: { readonly id: string; readonly text: string }[]; readonly keys: Map<string, string>; readonly streams: Set<ServerResponse>; noticed: boolean }>();
   const seen: Seen[] = [];
   const state = { person: "reader" as Person, answer: "ANSWERED" as Answer, tokenStatus: 200, tokenSeconds: 300, mostSessions: 1_000, replaysNotice: true, passage: { start: 120, end: 348 } as unknown, words: undefined as unknown, wordsStatus: 200, wordsHang: false, framesGone: false,
-    codesTwice: false, openStatus: 0, openCode: "RATE_LIMITED", openAfterMs: 0, closeHangs: false, streamStatus: 0, taskStatus: 0, taskCode: "MADE" };
+    codesTwice: false, openStatus: 0, openCode: "RATE_LIMITED", openAfterMs: 0, closeHangs: false, streamStatus: 0, taskStatus: 0, taskCode: "MADE",
+    statusStatus: 200, status: undefined as unknown, statusHangs: false };
 
   // What the browser does at the sign-in service: it goes there with the address and comes back with a code.
   const authorize = (address: string): string => {
@@ -85,12 +93,18 @@ export function madeServices() {
     const text = await body(request);
     const authorization = String(request.headers.authorization ?? "");
     const key = String(request.headers["idempotency-key"] ?? "");
-    seen.push({ method: request.method ?? "", path, authorization, key, body: text });
+    seen.push({ method: request.method ?? "", path, authorization, key, body: text, cookie: request.headers.cookie ?? "" });
     const person = tokens.get(authorization.replace(/^Bearer /u, ""));
     if (state.answer === "AWAY") { json(response, 503, { code: "TASK_SERVICE_UNAVAILABLE", retryable: true, correlationId: "made" }); return; }
     if (!person || person === "nobody") { json(response, 401, { code: "UNAUTHENTICATED", retryable: false, correlationId: "made" }); return; }
     if (request.method === "POST" && !/^.{16,128}$/u.test(key)) { json(response, 400, { code: "INVALID_REQUEST", retryable: false, correlationId: "made" }); return; }
     const refusal = (status: number, code = "MADE"): void => json(response, status, { code, retryable: false, correlationId: "made" });
+    if (request.method === "GET" && path === "/experience/v1/status") {
+      if (state.statusHangs) return;
+      if (state.statusStatus !== 200 || person === "stranger") { refusal(state.statusStatus === 200 ? 403 : state.statusStatus, "FORBIDDEN"); return; }
+      json(response, 200, state.status ?? STATUS);
+      return;
+    }
     if (request.method === "POST" && path === "/experience/v1/sessions") {
       if (state.openStatus) { refusal(state.openStatus, state.openCode); return; }
       if (state.openAfterMs) await new Promise((done) => { setTimeout(done, state.openAfterMs); });
@@ -144,14 +158,14 @@ export function madeServices() {
   return {
     signInAddress, gatewayAddress, seen, state, authorize,
     settings: (publicAddress: string, waitMs = 400) => ({
-      schemaVersion: "planeon.control.ask-settings/v1",
+      schemaVersion: "planeon.control.ask-settings/v2",
       publicAddress,
       gatewayAddress,
       routeId: ROUTE_ID,
       waitMs,
       callPort: 8_461,
       healthPort: 8_481,
-      signIn: { authorizationEndpoint: `${signInAddress}/authorize`, tokenEndpoint: `${signInAddress}/token`, clientId: CLIENT_ID, scope: "openid" },
+      signIn: { authorizationEndpoint: `${signInAddress}/authorize`, tokenEndpoint: `${signInAddress}/token`, clientId: CLIENT_ID, scope: "openid", endSignInSession: false },
     }),
     forgetSessions: () => sessions.clear(),
     openSessions: () => sessions.size,

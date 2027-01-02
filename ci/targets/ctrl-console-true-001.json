@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "harness.planeon.ai/make-target-descriptor/v1alpha1",
+  "packetId": "CTRL-CONSOLE-TRUE-001",
+  "targets": [
+    {
+      "name": "ctrl-console-true-001-console",
+      "acceptedVariables": {},
+      "argvTemplate": [
+        ["node_modules/.bin/vitest", "run", "tests/console/console.test.ts", "--pool=forks", "--sequence.concurrent=false"]
+      ]
+    }
+  ]
+}

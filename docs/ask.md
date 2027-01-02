@@ -19,7 +19,7 @@ and over TLS without a browser.
   each question and each call for a source's words, and gets "signed out" when another sign-in is open. The mark is random and opens nothing without
   the cookie. The link beside "You are signed out" loads this page anew: with an open sign-in it can ask again, without one it shows "Sign in".
   "Sign out" carries no mark: in an old tab too it signs out whoever is signed in at this browser.
-  A sign-out does not end the person's session at the sign-in service, which may sign the same person in again without a password; the page says so.
+  A sign-out ends the person's session at the sign-in service only if the bank says so in the settings. Otherwise the service may sign the same person in again without a password; the page says so.
 - The page does not say who is signed in: no service gives it a name, and it reads no token.
 - A question has 1 to 2,000 characters, counted as Unicode code points, and goes out as it was written. A longer one goes nowhere,
   and so does one with NUL (U+0000) or half of a surrogate pair. White space alone counts as no question. Nothing else is refused by its signs.
@@ -61,7 +61,7 @@ PLANEON_SETTINGS_DIR=/full/path/settings node apps/control-web/.next/standalone/
 ```
 
 `serve.mjs` is our start file, in place of the `server.js` that Next.js writes: that one speaks plain http and opens its port before the
-settings are read. With settings `server.js` does not start; without them it shows the console, and /ask says that it is not set up.
+settings are read. With settings `server.js` does not start; without them it shows the console, and /ask and the status pages say that they are not set up.
 Next.js does not promise that a start file like ours works with the standalone output. It was tried with 16.3.3, so `serve.mjs` refuses any
 other version; try it again before that number moves.
 
@@ -69,7 +69,7 @@ The folder holds `settings.json`. No value in it is a secret; the key is a file 
 
 ```json
 {
-  "schemaVersion": "planeon.control.ask-settings/v1",
+  "schemaVersion": "planeon.control.ask-settings/v2",
   "listenAddress": "0.0.0.0",
   "callPort": 8443,
   "healthPort": 8080,
@@ -85,10 +85,22 @@ The folder holds `settings.json`. No value in it is a secret; the key is a file 
     "tokenEndpoint": "https://signin.customer.example/token",
     "trustedCaFile": "signin-ca.crt",
     "clientId": "control-web",
-    "scope": "openid"
-  }
+    "scope": "openid",
+    "endSignInSession": true,
+    "endSessionEndpoint": "https://signin.customer.example/logout"
+  },
+  "programs": [
+    { "name": "experience-gateway", "healthAddress": "http://planeon-experience-gateway-health:8080", "version": "0.2.0", "sourceCommit": "<40 signs>" }
+  ]
 }
 ```
+
+- **What the customer registers** at its sign-in service: a public client with PKCE (S256), `<publicAddress>/signin/return` as the one address to return to,
+  and `<publicAddress>/signout` as the address after a sign-out, if `endSignInSession` is true.
+- **`endSignInSession`** is the bank's own yes or no and has no default. With yes, a sign-out here goes on to `endSessionEndpoint`, the sign-in service's
+  own sign-out address (OpenID Connect), which can sign the person out of the bank's other programs too. The page has dropped the ID token
+  and sends none, so the service may ask the person first. With no, that address must not stand there.
+- **`programs`** is for the status pages, see [console.md](console.md): all six, or the member is left out. The example shows one of them.
 
 - **Listening.** `listenAddress` is an address in numbers and may be left out: then it is 127.0.0.1, the only one where the page starts without
   certificate and key. `callPort` speaks TLS 1.3 and http/1.1, nothing older and no plain http. The key file has no password,

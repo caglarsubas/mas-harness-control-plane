@@ -15,7 +15,8 @@ export interface GatewaySession { open: OpenSession; renewing?: Promise<void> }
 // "stop" ends the questions under way together with the token. "mark" goes into the page and comes back with each of its calls, so that
 // a page drawn for one sign-in never asks in the name of the next. It is a random value of its own and opens nothing without the cookie.
 export interface AskSession { readonly mark: string; readonly token: string; readonly tokenEndsAt: number; readonly gateway: GatewaySession; readonly endsAt: number; readonly stop: AbortController }
-export interface Attempt { readonly state: string; readonly verifier: string; readonly endsAt: number }
+// "wanted" is the page that the person comes back to.
+export interface Attempt { readonly state: string; readonly verifier: string; readonly wanted: string; readonly endsAt: number }
 
 // Next.js builds pages and routes as separate bundles, so both share one memory through a global symbol.
 // A restart signs everybody out. The person's token lives here and nowhere else.
@@ -51,10 +52,10 @@ function digestOf(cookieHeader: string | null): string | null {
 }
 
 // An attempt lives sealed in its own cookie, so that starting many of them fills no memory here.
-export function sealAttempt(state: string, verifier: string): string {
+export function sealAttempt(state: string, verifier: string, wanted: string): string {
   const start = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", memory.key, start);
-  const attempt: Attempt = { state, verifier, endsAt: Date.now() + ATTEMPT_SECONDS * 1_000 };
+  const attempt: Attempt = { state, verifier, wanted, endsAt: Date.now() + ATTEMPT_SECONDS * 1_000 };
   const sealed = Buffer.concat([cipher.update(JSON.stringify(attempt), "utf8"), cipher.final()]);
   return Buffer.concat([start, cipher.getAuthTag(), sealed]).toString("base64url");
 }

@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { troubleWith, wordsFor, type Answered, type Outcome, type Passage, type Passages } from "../../lib/ask/outcomes";
 import styles from "./ask.module.css";
-
-const WAIT_MS = 130_000;
+import { post, SignedIn, SignedOutHere, useLeaving } from "./SignedIn";
 
 // One question may wait this long; the gateway ends it before. Each call stays short, so nothing between here and there cuts it.
 const LONGEST_MS = 360_000;
@@ -13,26 +12,6 @@ const PAUSE_MS = 2_000;
 // Ten calls a minute at most, for the gateway counts each one as a question of this person.
 const APART_MS = 6_000;
 const SLOW_MS = 60_000;
-
-function post<Reply extends { readonly outcome: string } = Outcome>(path: string, body: object, signal?: AbortSignal, longest = WAIT_MS): Promise<Reply | Outcome> {
-  return new Promise((done) => {
-    const request = new XMLHttpRequest();
-    const away = () => done({ outcome: "UNAVAILABLE" });
-    request.open("POST", path);
-    request.setRequestHeader("content-type", "application/json");
-    request.responseType = "json";
-    request.timeout = Math.min(WAIT_MS, longest);
-    request.onload = () => {
-      const reply = request.response as Reply | null;
-      if (reply && typeof reply.outcome === "string") done(reply); else away();
-    };
-    request.onerror = away;
-    request.ontimeout = away;
-    request.onabort = away;
-    signal?.addEventListener("abort", () => request.abort(), { once: true });
-    request.send(JSON.stringify(body));
-  });
-}
 
 const pause = (ms: number, signal: AbortSignal): Promise<void> => new Promise((done) => {
   const timer = setTimeout(done, ms);
@@ -62,26 +41,6 @@ async function askUntilItEnds(question: Question, mark: string, signal: AbortSig
     await pause(wait, signal);
     if (signal.aborted) return result;
   }
-}
-
-// What a tab says to this page's other tabs in the same browser. Nothing else is ever said there.
-const TABS = "planeon-ask";
-const LEFT = "signed out";
-
-function SignedIn({ left }: { readonly left: () => void }) {
-  const [failed, setFailed] = useState(false);
-
-  async function signOut(): Promise<void> {
-    if ((await post("/signout", {})).outcome === "SIGNED_OUT") left(); else setFailed(true);
-  }
-
-  return (
-    <div className={styles.person}>
-      <p>You are signed in.</p>
-      <button type="button" id="sign-out" onClick={() => void signOut()}>Sign out</button>
-      {failed && <p role="alert">You could not be signed out. Try again.</p>}
-    </div>
-  );
 }
 
 // Both links after "You are signed out" lead to this page anew and not into a new sign-in, for that would end the one that another tab may have open.
@@ -184,27 +143,14 @@ export function AskForm({ mark }: { readonly mark: string }) {
   const [shown, setShown] = useState<Shown | null>(null);
   // This page's sign-in ended by itself: an answer that is shown stays. It never comes back, for a new sign-in draws a new page.
   const [ended, setEnded] = useState(false);
-  // The person signed out, here or in another tab: nothing stays.
+  // The person signed out, here or in another tab: nothing stays but that.
   const [gone, setGone] = useState(false);
-  const tabs = useRef<BroadcastChannel | null>(null);
   // The last question that was sent, while it may still be under way; every other end needs a new key.
   const open = useRef<Question | null>(null);
 
-  function leave(): void {
-    wait.current?.abort();
-    setGone(true);
-    location.assign("/ask?signin=ended");
-  }
+  const left = useLeaving(() => { wait.current?.abort(); setGone(true); });
 
   useEffect(() => () => wait.current?.abort(), []);
-
-  useEffect(() => {
-    if (typeof BroadcastChannel === "undefined") return;
-    const channel = new BroadcastChannel(TABS);
-    channel.onmessage = ({ data }) => { if (data === LEFT) leave(); };
-    tabs.current = channel;
-    return () => channel.close();
-  }, []);
 
   async function ask(text: string): Promise<void> {
     if (waiting) return;
@@ -242,10 +188,10 @@ export function AskForm({ mark }: { readonly mark: string }) {
     void ask(String(new FormData(event.currentTarget).get("question") ?? ""));
   }
 
-  if (gone) return null;
+  if (gone) return <SignedOutHere />;
   return (
     <>
-      {!ended && <SignedIn left={() => { tabs.current?.postMessage(LEFT); leave(); }} />}
+      {!ended && <SignedIn left={left} />}
       {ended && shown?.result.outcome !== "SIGNED_OUT" && <SignInEnded />}
       <form className={styles.form} data-mark={mark} onSubmit={submit}>
         <label htmlFor="question">Your question</label>

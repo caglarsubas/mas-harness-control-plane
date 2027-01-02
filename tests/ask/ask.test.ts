@@ -10,6 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import config from "../../apps/control-web/next.config";
 import { AskForm, Quote, Rest, Result, withPassages } from "../../apps/control-web/src/components/ask/AskForm";
 import { AskPanel } from "../../apps/control-web/src/components/ask/AskPanel";
+import { SignedInPage } from "../../apps/control-web/src/components/ask/SignedIn";
 import { POST as question } from "../../apps/control-web/src/app/ask/question/route";
 import { POST as sources } from "../../apps/control-web/src/app/ask/sources/route";
 import { POST as signOut } from "../../apps/control-web/src/app/signout/route";
@@ -72,7 +73,7 @@ const cookieOf = (response: Response, name: string): string => {
 const pair = (line: string): string => line.split(";", 1)[0]!;
 
 async function toProvider(): Promise<{ readonly attempt: string; readonly back: string; readonly start: Response }> {
-  const start = await signIn();
+  const start = await signIn(new Request(`${PAGE}/signin`));
   return { attempt: pair(cookieOf(start, "__Host-planeon_ask_signin")), back: made.authorize(start.headers.get("location")!), start };
 }
 
@@ -265,7 +266,7 @@ describe("a sign-in that does not end well", () => {
   });
 
   it("goes on after a flood of starts, and shows no state or verifier in the cookie", async () => {
-    for (let count = 0; count < 5_000; count += 1) await signIn();
+    for (let count = 0; count < 5_000; count += 1) await signIn(new Request(`${PAGE}/signin`));
     const { start } = await toProvider();
     expect(new URL(start.headers.get("location")!).origin).toBe(made.signInAddress);
     const value = pair(cookieOf(start, "__Host-planeon_ask_signin")).split("=")[1]!;
@@ -429,7 +430,7 @@ describe("the words of the sources", () => {
     const response = await wordsOf(cookie, task);
     expect([response.status, response.headers.get("cache-control")]).toEqual([200, "no-store"]);
     expect(await response.json()).toEqual({ outcome: "PASSAGES", passages: [{ state: "CURRENT", text: PASSAGE }] });
-    expect(made.seen).toEqual([{ method: "GET", path: `/experience/v1/sessions/${session}/tasks/${task}/passages`, authorization: token, key: "", body: "" }]);
+    expect(made.seen).toEqual([{ method: "GET", path: `/experience/v1/sessions/${session}/tasks/${task}/passages`, authorization: token, key: "", body: "", cookie: "" }]);
   });
 
   it("are asked for anew each time, so a right that is gone counts at once", async () => {
@@ -618,7 +619,10 @@ describe("the open page", () => {
 
   const open: (() => void)[] = [];
   const sent: { path: string; body: unknown; timeout: number; aborted: boolean; answer(reply: object): Promise<void>; late(): Promise<void> }[] = [];
-  const assign = vi.fn();
+  const [assign, reload] = [vi.fn(), vi.fn()];
+  // What the browser tells a page about being out of sight, and about coming back by the Back button.
+  let sight: EventTarget & { visibilityState: string };
+  const turns = (visibilityState: "hidden" | "visible"): void => { sight.visibilityState = visibilityState; sight.dispatchEvent(new Event("visibilitychange")); };
   let typed = "";
   const SOURCE = { sourceId: SOURCE_ID, documentVersion: VERSION, passage: { start: 120, end: 348 }, passageDigest: PASSAGE_DIGEST };
   const ANSWER = { outcome: "ANSWERED", text: "The answer.", task: "task.a", sources: [SOURCE] };
@@ -629,7 +633,11 @@ describe("the open page", () => {
     sent.length = 0;
     typed = "How many days?";
     assign.mockClear();
-    vi.stubGlobal("location", { assign });
+    reload.mockClear();
+    sight = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("document", sight);
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("location", { assign, reload });
     vi.stubGlobal("FormData", class { get(): string { return typed; } });
     vi.stubGlobal("XMLHttpRequest", class {
       path = "";
@@ -655,6 +663,9 @@ describe("the open page", () => {
   afterEach(() => { for (const end of open.splice(0)) end(); vi.unstubAllGlobals(); });
 
   const tab = () => play(AskForm, { mark: "the-mark" });
+  const wordsOn = (page: { html(): string }): string => page.html().replace(/<[^>]+>/gu, "");
+  // All that stays after a sign-out until the next page comes, or if it never does.
+  const LEFT = "You are signed out here.";
   type Tab = ReturnType<typeof tab>;
   const ask = (page: Tab): void => { (find(page.draw(), (one) => one.type === "form")!.props.onSubmit as (event: object) => void)({ preventDefault: () => {}, currentTarget: {} }); };
   async function answered(): Promise<Tab> {
@@ -665,11 +676,12 @@ describe("the open page", () => {
     expect(page.html()).toMatch(/You are signed in\..*The answer\..*The words\./su);
     return page;
   }
-  async function signOutIn(page: Tab, reply: object): Promise<string> {
+  async function signOutIn(page: Tab, reply: object, meanwhile = (): void => {}): Promise<string> {
     const person = find(page.draw(), (one) => typeof one.type === "function" && one.type.name === "SignedIn")!;
     const shown = play(person.type as FunctionComponent<object>, person.props);
     (find(shown.draw(), (one) => one.props.id === "sign-out")!.props.onClick as () => void)();
     expect(sent.at(-1)!.path).toBe("/signout");
+    meanwhile();
     await sent.at(-1)!.answer(reply);
     return shown.html();
   }
@@ -775,7 +787,7 @@ describe("the open page", () => {
       other.postMessage("signed out");
       while (!assign.mock.calls.length) await settled();
       other.close();
-      expect(page.html()).toBe("");
+      expect(wordsOn(page)).toBe(LEFT);
     }
     expect(sent[1]!.aborted).toBe(true);
     await passes(600_000);
@@ -896,7 +908,7 @@ describe("the open page", () => {
       await signOutIn(here, { outcome: "SIGNED_OUT" });
       await vi.waitFor(() => { expect(heard).toEqual(["signed out"]); expect(assign).toHaveBeenCalledTimes(2); });
     } finally { listener.close(); }
-    expect([here.html(), there.html()]).toEqual(["", ""]);
+    expect([here, there].map(wordsOn)).toEqual([LEFT, LEFT]);
     expect(assign.mock.calls).toEqual([["/ask?signin=ended"], ["/ask?signin=ended"]]);
   });
 
@@ -919,8 +931,98 @@ describe("the open page", () => {
     vi.stubGlobal("BroadcastChannel", undefined);
     const page = await answered();
     await signOutIn(page, { outcome: "SIGNED_OUT" });
-    expect(page.html()).toBe("");
+    expect(wordsOn(page)).toBe(LEFT);
     expect(assign.mock.calls).toEqual([["/ask?signin=ended"]]);
+  });
+
+  it("goes on to the sign-in service's own sign-out when the server names it, and the other tabs do not", async () => {
+    const [page, other] = [await answered(), await answered()];
+    await signOutIn(page, { outcome: "SIGNED_OUT", next: "https://signin.example.invalid/logout" });
+    await expect.poll(() => assign.mock.calls.length).toBe(2);
+    expect(assign.mock.calls).toEqual([["https://signin.example.invalid/logout"], ["/ask?signin=ended"]]);
+    expect([page, other].map(wordsOn)).toEqual([LEFT, LEFT]);
+  });
+
+  it("leaves nothing of a status page after a sign-out, here and in another tab", async () => {
+    const status = () => play(SignedInPage, { children: "The state." });
+    const [page, other, still] = [status(), status(), tab()];
+    expect(page.html()).toMatch(/You are signed in\..*The state\./su);
+    expect(await signOutIn(page as unknown as Tab, { outcome: "UNAVAILABLE" })).toContain("You could not be signed out.");
+    expect(page.html()).toContain("The state.");
+    expect(reload).not.toHaveBeenCalled();
+    await signOutIn(page as unknown as Tab, { outcome: "SIGNED_OUT" });
+    await expect.poll(() => assign.mock.calls.length).toBe(3);
+    expect([page, other, still].map(wordsOn)).toEqual([LEFT, LEFT, LEFT]);
+  });
+
+  // Somebody else may have signed in at this browser meanwhile, and no other tab says so.
+  it("empties a status page that goes out of sight, and has it drawn anew at the next look", () => {
+    const page = play(SignedInPage, { children: "The state." });
+    turns("hidden");
+    expect(page.html()).toBe("");
+    expect(reload).not.toHaveBeenCalled();
+    turns("visible");
+    expect(page.html()).toBe("");
+    expect(reload).toHaveBeenCalledTimes(1);
+    page.end();
+    turns("visible");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("has a status page drawn anew that the browser kept for its Back button", () => {
+    const page = play(SignedInPage, { children: "The state." });
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: false }));
+    expect(reload).not.toHaveBeenCalled();
+    expect(page.html()).toContain("The state.");
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(page.html()).toBe("");
+    expect(reload).toHaveBeenCalledTimes(1);
+    page.end();
+  });
+
+  it("shows nothing at the first look of a page that was drawn out of sight, until it is drawn anew", () => {
+    sight.visibilityState = "hidden";
+    const page = play(SignedInPage, { children: "The state." });
+    turns("visible");
+    expect(page.html()).toBe("");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  // The answer to a sign-out waits for the gateway. A page that is loaded anew meanwhile would tell nobody and go nowhere.
+  it("lets a sign-out end that is under way when the person looks elsewhere and comes back", async () => {
+    const [page, other] = [play(SignedInPage, { children: "The state." }), await answered()];
+    await signOutIn(page as unknown as Tab, { outcome: "SIGNED_OUT", next: "https://signin.example.invalid/logout" }, () => {
+      turns("hidden");
+      turns("visible");
+      expect(page.html()).toBe("");
+    });
+    await expect.poll(() => assign.mock.calls.length).toBe(2);
+    expect(assign.mock.calls).toEqual([["https://signin.example.invalid/logout"], ["/ask?signin=ended"]]);
+    expect([page, other].map(wordsOn)).toEqual([LEFT, LEFT]);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("draws a page anew whose sign-out failed while the person looked elsewhere, at once or at the next look", async () => {
+    const page = play(SignedInPage, { children: "The state." });
+    await signOutIn(page as unknown as Tab, { outcome: "UNAVAILABLE" }, () => { turns("hidden"); turns("visible"); });
+    expect(reload).toHaveBeenCalledTimes(1);
+    const later = play(SignedInPage, { children: "The state." });
+    page.end();
+    await signOutIn(later as unknown as Tab, { outcome: "UNAVAILABLE" }, () => { turns("hidden"); });
+    expect(reload).toHaveBeenCalledTimes(1);
+    turns("visible");
+    expect(reload).toHaveBeenCalledTimes(2);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("does not turn back from the way to the sign-in service's sign-out when the person looks elsewhere meanwhile", async () => {
+    const page = play(SignedInPage, { children: "The state." });
+    await signOutIn(page as unknown as Tab, { outcome: "SIGNED_OUT", next: "https://signin.example.invalid/logout" });
+    turns("hidden");
+    turns("visible");
+    expect(assign.mock.calls).toEqual([["https://signin.example.invalid/logout"]]);
+    expect(wordsOn(page)).toBe(LEFT);
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it("says that the sign-in has ended when the words are refused for it, and the answer stays", async () => {
@@ -1188,8 +1290,13 @@ describe("the page", () => {
     expect(html("SIGNED_IN", "<b>x")).not.toMatch(/<b>x|did not work/u);
   });
 
+  // An address can be typed or linked, so no word in it proves what the sign-in service did.
+  it("never says that the sign-in service has signed a person out", () => {
+    for (const word of ["left", "ended"]) expect(html("SIGNED_OUT", word)).not.toMatch(/own sign-out|sent you back/u);
+  });
+
   it("says after a sign-out that the sign-in service may still know the person", () => {
-    const words = "You are signed out here, but the sign-in service may sign you in again without a password.";
+    const words = "You are signed out here. This page cannot see whether the sign-in service still knows you: it may sign you in again without a password.";
     expect(html("SIGNED_OUT", "ended")).toContain(words);
     expect(html("SIGNED_OUT")).not.toContain(words);
     expect(html("SIGNED_IN", "ended")).not.toMatch(/signed out here|did not work/u);
@@ -1197,8 +1304,8 @@ describe("the page", () => {
 
   it("cannot be framed, guessed at or named to another site", async () => {
     const rules = await config.headers!();
-    expect(rules.map((rule) => rule.source)).toEqual(["/ask"]);
-    expect(Object.fromEntries(rules[0]!.headers.map(({ key, value }) => [key, value]))).toEqual({
+    expect(rules.map((rule) => rule.source)).toEqual(["/ask", "/overview", "/planes/:name", "/harnesses/:name"]);
+    for (const rule of rules) expect(Object.fromEntries(rule.headers.map(({ key, value }) => [key, value]))).toEqual({
       "content-security-policy": "frame-ancestors 'none'",
       "x-frame-options": "DENY",
       "x-content-type-options": "nosniff",
@@ -1257,7 +1364,7 @@ describe("the settings", () => {
     ["SETTING_FILE_MISSING trustedCaFile", { gatewayAddress: "https://gateway.example.invalid", trustedCaFile: "none.crt" }],
     ["SETTING_FILE_REFUSED trustedCaFile", { gatewayAddress: "https://gateway.example.invalid", trustedCaFile: "words.txt" }],
     ["SETTING_FILE_REFUSED tlsCertificateFile", { tlsCertificateFile: "long.txt", tlsKeyFile: "words.txt" }],
-    ["SETTING_OUT_OF_RANGE schemaVersion", { schemaVersion: "planeon.control.ask-settings/v2" }],
+    ["SETTING_OUT_OF_RANGE schemaVersion", { schemaVersion: "planeon.control.ask-settings/v1" }],
     ["SETTING_UNKNOWN number 9", { "a-secret-name": 1 }],
     ["SETTING_OUT_OF_RANGE routeId", { routeId: "Bad Route" }],
     ["SETTING_OUT_OF_RANGE waitMs", { waitMs: 0 }],
